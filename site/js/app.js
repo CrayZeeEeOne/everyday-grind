@@ -39,8 +39,9 @@ function render() {
   view.innerHTML = String(pages[r.tab]());
   const chart = $('#chart');
   if (chart) {
-    const { dates, series } = monthSeries(ctx, r.month);
-    drawChart(chart, dates, series);
+    const { dates, series, daily } = monthSeries(ctx, r.month);
+    drawChart(chart, dates, series, { label: 'Накопичена сума балів за місяць' });
+    drawChart($('#chart-daily'), dates, daily, { label: 'Бали за кожен день місяця', everyDot: true });
   }
 }
 

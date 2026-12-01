@@ -101,14 +101,20 @@ export function monthSeries(ctx, month) {
   const results = ctx.state.results.filter((r) => r.date.startsWith(month));
   const dates = allDates(results);
   const perDay = dates.map((d) => dayStandings(results, d));
-  const series = monthStandings(results, month).slice(0, 8).map((row) => {
+  const rows = monthStandings(results, month).slice(0, 8);
+  const totalOn = (day, id) => day.find((s) => s.playerId === id)?.total;
+  const daily = rows.map((row) => ({
+    id: row.playerId, name: ctx.name(row.playerId), color: ctx.color(row.playerId),
+    points: perDay.map((day) => totalOn(day, row.playerId) ?? null),
+  }));
+  const series = rows.map((row) => {
     let sum = 0;
     return {
       id: row.playerId, name: ctx.name(row.playerId), color: ctx.color(row.playerId),
-      points: perDay.map((day) => (sum = Math.round((sum + (day.find((s) => s.playerId === row.playerId)?.total || 0)) * 10) / 10)),
+      points: perDay.map((day) => (sum = Math.round((sum + (totalOn(day, row.playerId) || 0)) * 10) / 10)),
     };
   });
-  return { dates, series };
+  return { dates, series, daily };
 }
 
 export function monthView(ctx, month) {
@@ -133,6 +139,10 @@ export function monthView(ctx, month) {
     <section class="panel"><h2>Гонка за місяць</h2>
       <div class="legend">${series.map((s) => html`<span>${dot(ctx, s.id)}${s.name}</span>`)}</div>
       <div id="chart" class="chart"></div>
+    </section>
+    <section class="panel"><h2>Бали по днях</h2>
+      <div class="legend">${series.map((s) => html`<span>${dot(ctx, s.id)}${s.name}</span>`)}</div>
+      <div id="chart-daily" class="chart"></div>
     </section>`}`;
 }
 
