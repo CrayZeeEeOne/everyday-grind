@@ -14,7 +14,7 @@ const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c'
 
 const ctx = {
   state: null, today: todayKyiv(), me: localStorage.getItem('eg.me'),
-  drafts: new Map(), busy: new Set(), historyLimit: 40, logFilter: { actor: '', onlyEdits: false },
+  drafts: new Map(), busy: new Set(), hidden: new Set(), historyLimit: 40, logFilter: { actor: '', onlyEdits: false },
   name: (id) => ctx.state.players.find((p) => p.id === id)?.name || id,
   color: (id) => COLORS[Math.max(0, ctx.state.players.findIndex((p) => p.id === id)) % COLORS.length],
 };
@@ -40,8 +40,9 @@ function render() {
   const chart = $('#chart');
   if (chart) {
     const { dates, series, daily } = monthSeries(ctx, r.month);
-    drawChart(chart, dates, series, { label: 'Накопичена сума балів за місяць' });
-    drawChart($('#chart-daily'), dates, daily, { label: 'Бали за кожен день місяця', everyDot: true });
+    const shown = (list) => list.filter((s) => !ctx.hidden.has(s.id));
+    drawChart(chart, dates, shown(series), { label: 'Накопичена сума балів за місяць' });
+    drawChart($('#chart-daily'), dates, shown(daily), { label: 'Бали за кожен день місяця', everyDot: true });
   }
 }
 
@@ -109,6 +110,7 @@ view.addEventListener('click', (e) => {
   if (!button) return;
   const action = button.dataset.action;
   const form = button.closest('form.card');
+  if (action === 'toggle-player' || action === 'all-players') filterPlayers(button.dataset);
   if (action === 'who') openWho();
   if (action === 'paste') openPaste();
   if (action === 'more') { ctx.historyLimit += 40; render(); }
@@ -117,6 +119,16 @@ view.addEventListener('click', (e) => {
     save(form.dataset.game, { action: 'deleteResult' }, route().date, 'Видалено');
   }
 });
+
+// Без гравця (кнопка «Показати всіх») фільтр скидається.
+function filterPlayers({ chart, player }) {
+  if (!player) ctx.hidden.clear();
+  else if (!ctx.hidden.delete(player)) ctx.hidden.add(player);
+  render();
+  // Після перемальовування повертаємо фокус, щоб клавіатурою можна було перемикати далі.
+  const again = player ? `[data-player="${player}"]` : '[data-player]';
+  view.querySelector(`.chip[data-chart="${chart}"]${again}`)?.focus({ preventScroll: true });
+}
 
 /* ---------- Вибір гравця ---------- */
 

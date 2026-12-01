@@ -117,6 +117,14 @@ export function monthSeries(ctx, month) {
   return { dates, series, daily };
 }
 
+// Легенда, яка водночас є фільтром. Вибір спільний для обох графіків.
+function playerFilter(ctx, series, chartId) {
+  return html`<div class="legend" role="group" aria-label="Кого показувати на графіках">
+    ${series.map((s) => html`<button type="button" class="chip" data-action="toggle-player" data-chart="${chartId}" data-player="${s.id}" aria-pressed="${ctx.hidden.has(s.id) ? 'false' : 'true'}">${dot(ctx, s.id)}${s.name}</button>`)}
+    ${series.some((s) => ctx.hidden.has(s.id)) && html`<button type="button" class="chip all" data-action="all-players" data-chart="${chartId}">Показати всіх</button>`}
+  </div>`;
+}
+
 export function monthView(ctx, month) {
   const rows = monthStandings(ctx.state.results, month);
   const current = ctx.today.slice(0, 7);
@@ -137,11 +145,11 @@ export function monthView(ctx, month) {
       <tbody>${rows.map((r) => html`<tr><td>${place(r.place, r.total)}</td><td>${who(ctx, r.playerId)}</td><td class="n"><b>${num(r.total)}</b></td><td class="n">${r.wins}</td><td class="n">${r.days}</td><td class="n">${num(r.total / r.days)}</td>${month === current && html`<td class="n">🔥 ${streaks(ctx.state.results, r.playerId, ctx.today).current}</td>`}</tr>`)}</tbody>
     </table></div></section>
     <section class="panel"><h2>Гонка за місяць</h2>
-      <div class="legend">${series.map((s) => html`<span>${dot(ctx, s.id)}${s.name}</span>`)}</div>
+      ${playerFilter(ctx, series, 'chart')}
       <div id="chart" class="chart"></div>
     </section>
     <section class="panel"><h2>Бали по днях</h2>
-      <div class="legend">${series.map((s) => html`<span>${dot(ctx, s.id)}${s.name}</span>`)}</div>
+      ${playerFilter(ctx, series, 'chart-daily')}
       <div id="chart-daily" class="chart"></div>
     </section>`}`;
 }

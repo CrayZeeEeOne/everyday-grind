@@ -105,9 +105,13 @@ tbody th { font-weight: 500; white-space: nowrap; }
 .hero { margin-bottom: 16px; padding: 20px; border-radius: var(--radius); border: 1px solid rgba(242,193,78,.4); background: linear-gradient(135deg, rgba(242,193,78,.14), rgba(139,124,255,.1)); text-align: center; }
 .hero span { color: var(--gold); font-size: .9rem; }
 .hero strong { display: block; font-size: 2rem; line-height: 1.25; overflow-wrap: anywhere; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 8px; font-size: .86rem; }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.chart { position: relative; touch-action: pan-y; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: .86rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: inherit; font: inherit; cursor: pointer; }
+.chip:hover { border-color: #555c75; }
+.chip[aria-pressed="false"] { background: transparent; color: var(--muted); text-decoration: line-through; }
+.chip[aria-pressed="false"] > * { opacity: .35; }
+.chip.all { color: var(--muted); border-style: dashed; }
+.chart { position: relative; touch-action: pan-y; min-height: 260px; } /* щоб сторінка не стрибала під час перемальовування */
 .chart svg { display: block; }
 .chart .grid { stroke: var(--line); }
 .chart .axis { fill: var(--muted); font-size: 11px; }
