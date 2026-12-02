@@ -5,6 +5,7 @@ import { html } from './html.js';
 import { computeScore, valueLimits, isValidValue, describeResult } from './scoring.js';
 import { parseShare, parseAngledle, angledleTotal } from './parse.js';
 import { drawChart } from './chart.js';
+import { enableReorder } from './reorder.js';
 import { dayView, monthView, monthSeries, historyView, hallView, logView, dot } from './views.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -15,6 +16,9 @@ const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c'
 const ctx = {
   state: null, today: todayKyiv(), me: localStorage.getItem('eg.me'),
   drafts: new Map(), busy: new Set(), hidden: new Set(), historyLimit: 40, logFilter: { actor: '', onlyEdits: false },
+  // Власний порядок ігор у таблиці дня зберігається лише в цьому браузері.
+  order: (() => { try { const v = JSON.parse(localStorage.getItem('eg.order')); return Array.isArray(v) ? v : []; } catch { return []; } })(),
+  rank: (id) => { const i = ctx.order.indexOf(id); return i < 0 ? 1e6 : i; },
   name: (id) => ctx.state.players.find((p) => p.id === id)?.name || id,
   color: (id) => COLORS[Math.max(0, ctx.state.players.findIndex((p) => p.id === id)) % COLORS.length],
 };
@@ -130,6 +134,18 @@ function filterPlayers({ chart, player }) {
   view.querySelector(`.chip[data-chart="${chart}"]${again}`)?.focus({ preventScroll: true });
 }
 
+// Порядок рядків таблиці дня: лише візуальний і лише в цьому браузері.
+// ids — це показані зараз ігри в новому порядку; решта (приховані) лишаються після них.
+enableReorder(view, {
+  onBusy: (busy) => { ctx.dragging = busy; },
+  onCommit(ids, movedId) {
+    ctx.order = [...ids, ...ctx.order.filter((x) => !ids.includes(x))];
+    try { localStorage.setItem('eg.order', JSON.stringify(ctx.order)); } catch { /* приватний режим: порядок діє до перезавантаження */ }
+    render();
+    view.querySelector(`.matrix tr[data-game="${movedId}"] th`)?.focus({ preventScroll: true });
+  },
+});
+
 /* ---------- Вибір гравця ---------- */
 
 const whoDialog = $('#who-dialog');
@@ -219,7 +235,7 @@ document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('cli
 /* ---------- Запуск і оновлення ---------- */
 
 // Не перемальовуємо сторінку, поки людина щось вводить.
-const typing = () => document.activeElement?.matches('#view input, #view select') || ctx.busy.size > 0;
+const typing = () => document.activeElement?.matches('#view input, #view select') || ctx.busy.size > 0 || ctx.dragging;
 
 async function refresh(quiet) {
   try {

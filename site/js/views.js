@@ -23,7 +23,8 @@ export function dayView(ctx, date) {
   const { state, today, me } = ctx;
   const standings = dayStandings(state.results, date);
   const winners = dayWinners(standings);
-  const games = state.games.filter((g) => g.active || state.results.some((r) => r.date === date && r.gameId === g.id));
+  const games = state.games.filter((g) => g.active || state.results.some((r) => r.date === date && r.gameId === g.id))
+    .sort((a, b) => ctx.rank(a.id) - ctx.rank(b.id)); // порядок рядків лише візуальний, свій на кожному пристрої
   const isToday = date === today;
 
   return html`
@@ -49,7 +50,7 @@ export function dayView(ctx, date) {
           <thead><tr><th>Гра</th>${standings.map((s) => html`<th>${who(ctx, s.playerId)}</th>`)}</tr></thead>
           <tbody>${games.map((g) => {
             const best = Math.max(0, ...standings.map((s) => s.games[g.id]?.score ?? 0));
-            return html`<tr><th>${g.name}</th>${standings.map((s) => {
+            return html`<tr data-game="${g.id}"><th tabindex="0" title="Потягніть, щоб змінити порядок (на телефоні потримайте). З клавіатури: стрілки вгору й вниз.">${g.name}</th>${standings.map((s) => {
               const r = s.games[g.id];
               return r ? html`<td class="${best > 0 && r.score === best ? 'best' : ''}" title="Змінено ${stamp(r.updatedAt)} (вніс: ${r.updatedBy})"><b>${num(r.score)}</b><small>${describeResult(g, r)}</small></td>` : html`<td class="none">—</td>`;
             })}</tr>`;
