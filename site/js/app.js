@@ -16,6 +16,7 @@ const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c'
 
 const ctx = {
   state: null, today: todayKyiv(), me: localStorage.getItem('eg.me'),
+  demo: isDemo, // лише в демо можна відкривати майбутні дні
   drafts: new Map(), busy: new Set(), hidden: new Set(), historyLimit: 40, logFilter: { actor: '', onlyEdits: false },
   // Власний порядок ігор у таблиці дня: нікуди не зберігається, після оновлення сторінки він стандартний.
   order: [],
@@ -28,8 +29,8 @@ function route() {
   const [page, arg] = location.hash.replace(/^#\/?/, '').split('/');
   if (page === 'month') return { tab: 'month', month: /^\d{4}-(0[1-9]|1[0-2])$/.test(arg) ? arg : ctx.today.slice(0, 7) };
   if (page === 'history' || page === 'hall' || page === 'log') return { tab: page };
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && arg <= ctx.today ? arg : ctx.today;
-  return { tab: 'day', date, past: date !== ctx.today };
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(arg) && !Number.isNaN(Date.parse(arg)) && (ctx.demo || arg <= ctx.today) ? arg : ctx.today;
+  return { tab: 'day', date, past: date < ctx.today };
 }
 
 function render() {

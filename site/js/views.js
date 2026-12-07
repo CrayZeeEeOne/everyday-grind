@@ -28,8 +28,8 @@ export function dayView(ctx, date) {
   const isToday = date === today;
 
   return html`
-    ${pager(`#/day/${addDays(date, -1)}`, longDate(date), date < today ? `#/day/${addDays(date, 1)}` : null, html`
-      <input type="date" class="date-jump" value="${date}" max="${today}" aria-label="Обрати день">
+    ${pager(`#/day/${addDays(date, -1)}`, longDate(date), ctx.demo || date < today ? `#/day/${addDays(date, 1)}` : null, html`
+      <input type="date" class="date-jump" value="${date}" max="${ctx.demo ? '' : today}" aria-label="Обрати день">
       ${!isToday && html`<a class="btn" href="#/">Сьогодні</a>`}`)}
     <div class="columns">
       <section class="panel">
@@ -192,7 +192,7 @@ export function hallView(ctx) {
     })}</div></section>
     <section class="panel"><h2>Особисті рекорди</h2><div class="scroll"><table class="matrix">
       <thead><tr><th>Гра</th>${players.map((p) => html`<th>${who(ctx, p.id)}</th>`)}</tr></thead>
-      <tbody>${state.games.filter((g) => g.active).map((g) => html`<tr><th>${g.name}</th>${players.map((p) => {
+      <tbody>${state.games.filter((g) => g.active && (isLive(g, ctx.today) || state.results.some((r) => r.gameId === g.id))).map((g) => html`<tr><th>${g.name}</th>${players.map((p) => {
         const r = personalBest(state.results, p.id, g);
         return r ? html`<td><b>${describeResult(g, r)}</b><small>${shortDate(r.date)}</small></td>` : html`<td class="none">—</td>`;
       })}</tr>`)}</tbody>

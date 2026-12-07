@@ -74,7 +74,6 @@ export function createDemoBackend() {
 
       const game = db.games.find((g) => g.id === body.gameId);
       const player = db.players.find((p) => p.id === body.playerId);
-      if (body.date > todayKyiv()) throw new Error('Не можна вносити результати за майбутні дні');
       const index = db.results.findIndex((r) => r.date === body.date && r.playerId === player.id && r.gameId === game.id);
       const old = db.results[index];
       const log = (action, before, after) => db.log.unshift({ ...entry, action, date: body.date, playerName: player.name, gameName: game.name, before, after });
