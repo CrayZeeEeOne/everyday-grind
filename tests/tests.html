@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Тести</title><pre id="out">…</pre>
 <script type="module">
 import { DEFAULT_GAMES, computeScore, isValidValue, describeResult } from '../site/js/scoring.js';
-import { dayStandings, monthStandings, streaks, addDays } from '../site/js/stats.js';
+import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
 import { parseShare, parseAngledle, angledleTotal } from '../site/js/parse.js';
 
 const g = Object.fromEntries(DEFAULT_GAMES.map((x) => [x.id, x]));
@@ -70,5 +70,17 @@ const size = 'Size It Up\n#109\n\nScore: 372/500\n\n🟥🟥🟥🟥⬜ 78\n🟥
 eq('share sizeitup', parseShare(size), { gameId: 'sizeitup', value: 372, hints: 0, solved: true });
 eq('share sizeitup CRLF', parseShare(size.replaceAll('\n', '\r\n'))?.value, 372);
 eq('share other variant', parseShare(size.replace('Size It Up\n', 'Size It Up: Pop Culture\n')), null);
+eq('globle until 07.12', ['2026-11-26', '2026-12-07', '2026-12-08'].map((d) => isLive(g.globle, d)), [true, true, false]);
+eq('perceptile from 08.12', ['2026-12-07', '2026-12-08'].map((d) => isLive(g.perceptile, d)), [false, true]);
+// Таблиця могла перетворити клітинку на дату: тоді приходить північ за Києвом у UTC.
+eq('date cell from sheet', ['2026-12-07', '2026-12-08'].map((d) => isLive({ active: true, from: '2026-12-07T22:00:00.000Z' }, d)), [false, true]);
+eq('inactive stays off', isLive({ active: false }, '2026-12-08'), false);
+const full = (date, ids) => ids.map((gameId) => ({ date, playerId: 'a', gameId, score: 1, value: 50, solved: true }));
+const lineup = (date) => DEFAULT_GAMES.filter((x) => isLive(x, date)).map((x) => x.id);
+eq('full set counts the lineup of that day', badges([...full('2026-12-07', lineup('2026-12-07')), ...full('2026-12-08', lineup('2026-12-08'))], 'a', DEFAULT_GAMES).find((b) => b.label === 'Повний комплект')?.count, 2);
+const percept = 'Perceptile Daily · 2026-12-07\n83/100 · B\nCount 38 · Track 93 · Angle 93 · Tempo 95 · Split 94\nhttps://perceptile.net/';
+eq('real perceptile', parseShare(percept), { gameId: 'perceptile', value: 83, hints: 0, solved: true });
+eq('real perceptile with CRLF', parseShare(percept.replaceAll('\n', '\r\n'))?.value, 83);
+eq('perceptile score', [sc('perceptile', 83), describeResult(g.perceptile, { value: 83, solved: true })], [83, '83/100']);
 document.getElementById('out').textContent = `${failed ? 'FAILED: ' + failed : 'ALL PASSED'}\n` + lines.join('\n');
 </script>

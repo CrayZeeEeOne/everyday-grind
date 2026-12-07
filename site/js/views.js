@@ -1,7 +1,7 @@
 // Розмітка сторінок. Дані приходять у ctx, події обробляє app.js.
 import { html, num, safeUrl } from './html.js';
 import { valueLimits, allowsTenths, describeResult } from './scoring.js';
-import { dayStandings, dayWinners, monthStandings, allDates, addDays, streaks, personalBest, badges } from './stats.js';
+import { dayStandings, dayWinners, monthStandings, allDates, addDays, streaks, personalBest, badges, isLive } from './stats.js';
 import { longDate, shortDate, monthName, shiftMonth, stamp } from './dates.js';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
@@ -23,7 +23,7 @@ export function dayView(ctx, date) {
   const { state, today, me } = ctx;
   const standings = dayStandings(state.results, date);
   const winners = dayWinners(standings);
-  const games = state.games.filter((g) => g.active || state.results.some((r) => r.date === date && r.gameId === g.id))
+  const games = state.games.filter((g) => isLive(g, date) || state.results.some((r) => r.date === date && r.gameId === g.id))
     .sort((a, b) => ctx.rank(a.id) - ctx.rank(b.id)); // порядок рядків лише візуальний, свій на кожному пристрої
   const isToday = date === today;
 
@@ -63,7 +63,8 @@ export function dayView(ctx, date) {
           ${me && html`<button class="btn" data-action="paste">Вставити share-текст</button>`}
         </div>
         ${!me ? html`<p class="empty">Спершу оберіть, хто ви.</p><button class="btn primary" data-action="who">Обрати гравця</button>` : html`
-        <div class="cards">${state.games.filter((g) => g.active).map((g) => gameCard(ctx, g, date))}</div>`}
+        <div class="cards">${state.games.filter((g) => isLive(g, date) || state.results.some((r) => r.date === date && r.playerId === me && r.gameId === g.id))
+          .map((g) => gameCard(ctx, g, date))}</div>`}
       </section>
     </div>`;
 }

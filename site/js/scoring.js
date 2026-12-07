@@ -6,7 +6,8 @@ const SIX = '100|90|75|55|35|15';
 // Ті самі значення за замовчуванням, що Code.gs записує у вкладку Config.
 export const DEFAULT_GAMES = [
   { id: 'wordle', name: 'Wordle', url: 'https://www.nytimes.com/games/wordle/index.html', type: 'table', max: 6, best: 1, hintPenalty: 0, table: SIX, unit: 'спроб', active: true },
-  { id: 'globle', name: 'Globle', url: 'https://globle-game.com/', type: 'log', max: 100, best: 1, hintPenalty: 0, table: '', unit: 'спроб', active: true },
+  { id: 'globle', name: 'Globle', url: 'https://globle-game.com/', type: 'log', max: 100, best: 1, hintPenalty: 0, table: '', unit: 'спроб', active: true, until: '2026-12-07' },
+  { id: 'perceptile', name: 'Perceptile', url: 'https://perceptile.net/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true, from: '2026-12-08' },
   { id: 'angledle', name: 'Angledle', url: 'https://angledle.com/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true },
   { id: 'krillion', name: 'Krillion', url: 'https://krillion.io/', type: 'linear', max: 700, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true },
   { id: 'plain', name: 'Plain', url: 'https://playplain.app/', type: 'linear', max: 10000, best: 0, hintPenalty: 0, table: '', unit: 'м', active: true },

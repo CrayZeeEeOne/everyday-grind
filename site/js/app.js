@@ -4,6 +4,7 @@ import { todayKyiv } from './dates.js';
 import { html } from './html.js';
 import { computeScore, valueLimits, isValidValue, describeResult } from './scoring.js';
 import { parseShare, parseAngledle, angledleTotal } from './parse.js';
+import { isLive } from './stats.js';
 import { drawChart } from './chart.js';
 import { enableReorder } from './reorder.js';
 import { dayView, monthView, monthSeries, historyView, hallView, logView, dot } from './views.js';
@@ -212,11 +213,13 @@ function updatePaste() {
       ? { gameId: 'angledle', value: angledleTotal(guess, angle.draw, angle.higherLower), hints: 0, solved: true }
       : null;
   }
-  const game = found && ctx.state.games.find((g) => g.id === found.gameId && g.active);
-  parsed = game && (!found.solved || isValidValue(game, found.value)) ? found : null;
+  const game = found && ctx.state.games.find((g) => g.id === found.gameId);
+  const offDay = Boolean(game) && !isLive(game, route().date); // гра є, але не цього дня
+  parsed = game && !offDay && (!found.solved || isValidValue(game, found.value)) ? found : null;
 
   let info = '';
   if (parsed) info = `${game.name}: ${describeResult(game, parsed)}. Балів: ${computeScore(game, parsed)}`;
+  else if (offDay) info = `${game.name} не входить у змагання за цей день.`;
   else if (waiting) info = `Draw It: ${angle.draw}, Higher or Lower: ${angle.higherLower}. Впишіть бали Guess, і порахую середнє.`;
   else if (angle) info = 'Бали Guess мають бути від 0 до 100.';
   else if (text.trim()) info ='Не вдалося розпізнати. Введіть результат у картці гри вручну.';

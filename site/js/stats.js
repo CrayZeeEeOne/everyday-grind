@@ -1,5 +1,12 @@
 // Рейтинги дня й місяця, стріки, рекорди, бейджі.
 import { round1 } from './scoring.js';
+import { dayKey } from './dates.js';
+
+// Чи входить гра в змагання цього дня. from і until (включно) можна не задавати.
+export function isLive(game, date) {
+  const from = dayKey(game.from), until = dayKey(game.until);
+  return Boolean(game.active) && (!from || date >= from) && (!until || date <= until);
+}
 
 // Місце = 1 + кількість тих, у кого строго більше очок (однакові суми ділять місце).
 function withPlaces(rows, compare) {
@@ -75,13 +82,12 @@ export function personalBest(results, playerId, game) {
 
 export function badges(results, playerId, games) {
   const mine = results.filter((r) => r.playerId === playerId);
-  const activeIds = games.filter((g) => g.active).map((g) => g.id);
   const perDay = new Map();
   for (const r of mine) {
     if (!perDay.has(r.date)) perDay.set(r.date, new Set());
     perDay.get(r.date).add(r.gameId);
   }
-  const fullDays = [...perDay.values()].filter((set) => activeIds.every((id) => set.has(id))).length;
+  const fullDays = [...perDay].filter(([date, set]) => games.every((g) => !isLive(g, date) || set.has(g.id))).length;
   const wordleAce = mine.filter((r) => r.gameId === 'wordle' && r.solved && r.value <= 2).length;
   const perfect = mine.filter((r) => r.score === 100).length;
   const contextoClean = mine.filter((r) => r.gameId === 'contexto' && r.solved && !r.hints && r.value <= 20).length;

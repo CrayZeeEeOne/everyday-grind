@@ -1,9 +1,9 @@
 // Демо-режим: імітує таблицю в localStorage, щоб подивитися сайт до налаштування.
 import { DEFAULT_GAMES, computeScore, valueLimits, isValidValue, describeResult } from './scoring.js';
-import { monthStandings, addDays } from './stats.js';
+import { monthStandings, addDays, isLive } from './stats.js';
 import { todayKyiv, shiftMonth } from './dates.js';
 
-const KEY = 'eg.demo.v10';
+const KEY = 'eg.demo.v11';
 
 function championsOf(results, players, month) {
   return monthStandings(results, month).filter((r) => r.place === 1 && r.total > 0)
@@ -20,7 +20,7 @@ function seed() {
     const date = addDays(today, -back);
     for (const p of players) {
       if (back === 0 && p.id !== 'p2') continue;
-      for (const g of DEFAULT_GAMES) {
+      for (const g of DEFAULT_GAMES.filter((x) => isLive(x, date))) {
         if (rnd() < 0.06) continue;
         let value;
         if (g.type === 'table') value = 1 + Math.floor((rnd() + rnd()) / 2 * valueLimits(g).max);

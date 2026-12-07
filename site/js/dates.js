@@ -2,6 +2,15 @@
 const TZ = 'Europe/Kiev';
 export const todayKyiv = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
+// Дата з вкладки Config (from/until). Якщо таблиця сама перетворила клітинку на дату,
+// вона приходить як "2026-12-07T22:00:00.000Z": беремо день за Києвом. Інше вважаємо порожнім.
+export function dayKey(value) {
+  const s = String(value || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(s)) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(s));
+}
+
 const noon = (date) => new Date(`${date}T12:00:00Z`);
 const fmt = (opts) => new Intl.DateTimeFormat('uk-UA', { timeZone: 'UTC', ...opts });
 export const longDate = (date) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(noon(date));

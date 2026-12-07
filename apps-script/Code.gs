@@ -9,7 +9,7 @@ var LOG_LIMIT = 300;
 
 var SHEETS = {
   Players: ['id', 'name', 'active', 'createdAt'],
-  Config: ['id', 'name', 'url', 'type', 'max', 'best', 'hintPenalty', 'table', 'unit', 'active'],
+  Config: ['id', 'name', 'url', 'type', 'max', 'best', 'hintPenalty', 'table', 'unit', 'active', 'from', 'until'],
   Results: ['key', 'date', 'playerId', 'gameId', 'value', 'hints', 'solved', 'score', 'createdAt', 'updatedAt', 'updatedBy'],
   Log: ['at', 'actorId', 'actorName', 'device', 'action', 'date', 'playerName', 'gameName', 'before', 'after'],
   Daily: ['date', 'playerId', 'rawTotal', 'games', 'name', 'total', 'place', 'month', 'win'],
@@ -20,7 +20,7 @@ var SHEETS = {
 // Колонки, які таблиця не повинна перетворювати на дати чи числа.
 var TEXT_COLUMNS = {
   Players: ['A', 'B', 'D'],
-  Config: ['A', 'H'],
+  Config: ['A', 'H', 'K', 'L'],
   Results: ['A', 'B', 'C', 'D', 'I', 'J', 'K'],
   Log: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
   Champions: ['A', 'B', 'C', 'F']
@@ -28,14 +28,15 @@ var TEXT_COLUMNS = {
 
 var SIX = '100|90|75|55|35|15';
 var DEFAULT_CONFIG = [
-  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true],
-  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true],
-  ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true],
-  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true],
-  ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true],
-  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true],
-  ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true],
-  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true]
+  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', ''],
+  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07'],
+  ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', ''],
+  ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', ''],
+  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', ''],
+  ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', ''],
+  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', ''],
+  ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true, '', ''],
+  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', '']
 ];
 
 /* ---------- Налаштування ---------- */

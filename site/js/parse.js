@@ -26,6 +26,9 @@ export function parseShare(text) {
     if ((m = t.match(/got it in\s+(\d+)\s+guess/i))) return { gameId: 'contexto', value: Number(m[1]), hints, solved: true };
   }
 
+  // Perceptile Daily · 2026-12-07, далі окремим рядком "83/100 · B"
+  if ((m = t.match(/^perceptile\s+daily\b[^\n]*\n\s*(\d+(?:\.\d)?)\s*\/\s*100\b/im))) return { gameId: 'perceptile', value: Number(m[1]), hints: 0, solved: true };
+
   // Globle: сітка квадратів закінчується "= 20"
   if (/globle/i.test(t) && (m = t.match(/=\s*(\d+)[ \t]*$/m))) return points('globle', m[1]);
 
