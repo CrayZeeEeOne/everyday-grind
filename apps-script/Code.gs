@@ -8,7 +8,7 @@ var TZ = 'Europe/Kiev';
 var LOG_LIMIT = 300;
 
 var SHEETS = {
-  Players: ['id', 'name', 'active', 'createdAt'],
+  Players: ['id', 'name', 'active', 'createdAt', 'color'],
   Config: ['id', 'name', 'url', 'type', 'max', 'best', 'hintPenalty', 'table', 'unit', 'active', 'from', 'until'],
   Results: ['key', 'date', 'playerId', 'gameId', 'value', 'hints', 'solved', 'score', 'createdAt', 'updatedAt', 'updatedBy'],
   Log: ['at', 'actorId', 'actorName', 'device', 'action', 'date', 'playerName', 'gameName', 'before', 'after'],
@@ -19,7 +19,7 @@ var SHEETS = {
 
 // Колонки, які таблиця не повинна перетворювати на дати чи числа.
 var TEXT_COLUMNS = {
-  Players: ['A', 'B', 'D'],
+  Players: ['A', 'B', 'D', 'E'],
   Config: ['A', 'H', 'K', 'L'],
   Results: ['A', 'B', 'C', 'D', 'I', 'J', 'K'],
   Log: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
@@ -215,7 +215,7 @@ function doGet() {
 function doPost(e) {
   return respond_(function () {
     var body = JSON.parse(e.postData.contents);
-    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_ };
+    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_ };
     if (!handlers.hasOwnProperty(body.action)) throw new Error('Невідома дія');
     withLock_(function () { handlers[body.action](body); });
     return state_();
@@ -240,7 +240,7 @@ function state_() {
   return {
     today: today_(),
     players: strip(readTable_('Players')).map(function (p) {
-      return { id: p.id, name: p.name, active: isTrue_(p.active) };
+      return { id: p.id, name: p.name, active: isTrue_(p.active), color: String(p.color || '') };
     }),
     games: strip(readTable_('Config')).map(function (g) {
       g.max = Number(g.max); g.best = Number(g.best); g.hintPenalty = Number(g.hintPenalty);
@@ -323,6 +323,17 @@ function addPlayer_(body) {
   appendRow_('Players', [id, name, true, new Date().toISOString()]);
   var actor = actor_(body);
   log_(actor.id ? actor : { id: id, name: name, device: actor.device }, 'player', today_(), name, '', '', 'новий гравець');
+}
+
+// Колір гравця на сайті. Палітру знає сайт, тут перевіряємо лише формат.
+function setColor_(body) {
+  var color = String(body.color || '').toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(color)) throw new Error('Неправильний колір');
+  var player = findById_('Players', body.playerId, 'Невідомий гравець');
+  var sh = sheet_('Players');
+  var column = SHEETS.Players.indexOf('color') + 1;
+  sh.getRange(1, column).setValue('color'); // таблиці, створені раніше, ще не мають цієї колонки
+  sh.getRange(player._row, column).setValue(color);
 }
 
 /* ---------- Допоміжне ---------- */

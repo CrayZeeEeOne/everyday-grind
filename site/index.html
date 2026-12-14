@@ -28,6 +28,10 @@
     <div class="dialog-head"><h2>Хто ви?</h2><button type="button" class="btn ghost" data-close aria-label="Закрити">✕</button></div>
     <p class="hint">Пристрій запам’ятає вибір. Змінити його можна будь-коли кнопкою в шапці.</p>
     <div id="who-list" class="who-list"></div>
+    <div id="my-color" hidden>
+      <p class="hint">Мій колір (його побачать усі)</p>
+      <div class="color-row"><i class="swatch"></i><input type="range" id="hue" class="hue" min="0" max="359" step="1" aria-label="Відтінок мого кольору"></div>
+    </div>
     <form id="add-player">
       <input name="name" maxlength="24" placeholder="Новий гравець" autocomplete="off" aria-label="Ім’я нового гравця">
       <button class="btn">Додати</button>

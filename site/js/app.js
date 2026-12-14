@@ -8,11 +8,10 @@ import { isLive } from './stats.js';
 import { drawChart } from './chart.js';
 import { enableReorder } from './reorder.js';
 import { dayView, monthView, monthSeries, historyView, hallView, logView, dot } from './views.js';
+import { playerColors, hueColor, hueOf } from './colors.js';
 
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
-// Порядок кольорів фіксований: колір закріплений за гравцем, а не за місцем.
-const COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#0ca30c', '#9085e9', '#e66767'];
 
 const ctx = {
   state: null, today: todayKyiv(), me: localStorage.getItem('eg.me'),
@@ -22,7 +21,8 @@ const ctx = {
   order: [],
   rank: (id) => { const i = ctx.order.indexOf(id); return i < 0 ? 1e6 : i; },
   name: (id) => ctx.state.players.find((p) => p.id === id)?.name || id,
-  color: (id) => COLORS[Math.max(0, ctx.state.players.findIndex((p) => p.id === id)) % COLORS.length],
+  // Колір закріплений за гравцем, а не за місцем.
+  color: (id) => playerColors(ctx.state.players).get(id) || '#9aa3b8',
 };
 
 function route() {
@@ -156,7 +156,20 @@ function openWho() {
   $('#who-list').innerHTML = String(html`${ctx.state.players.filter((p) => p.active).map((p) => html`
     <button type="button" class="btn ${p.id === ctx.me ? 'primary' : ''}" data-player="${p.id}">${dot(ctx, p.id)}${p.name}</button>`)}`);
   $('#who-error').textContent = '';
+  renderColors();
   if (!whoDialog.open) whoDialog.showModal();
+}
+
+// Повзунок відтінку для свого кольору.
+const hue = $('#hue');
+const showColor = (color) => $('#my-color').style.setProperty('--c', color);
+function renderColors() {
+  const box = $('#my-color');
+  box.hidden = !ctx.state.players.some((p) => p.id === ctx.me);
+  if (box.hidden) return;
+  const color = ctx.color(ctx.me);
+  hue.value = hueOf(color);
+  showColor(color);
 }
 function choose(id) {
   ctx.me = id;
@@ -168,6 +181,22 @@ $('#me').addEventListener('click', openWho);
 $('#who-list').addEventListener('click', (e) => {
   const button = e.target.closest('[data-player]');
   if (button) choose(button.dataset.player);
+});
+// Поки тягнуть повзунок, міняється лише зразок; зберігаємо, коли відпустили.
+hue.addEventListener('input', () => showColor(hueColor(Number(hue.value))));
+hue.addEventListener('change', async () => {
+  hue.disabled = true;
+  $('#who-error').textContent = '';
+  try {
+    ctx.state = await send({ action: 'setColor', playerId: ctx.me, color: hueColor(Number(hue.value)), actorId: ctx.me });
+    render();
+    openWho();
+  } catch (err) {
+    renderColors(); // не збереглося: повертаємо попередній колір
+    $('#who-error').textContent = err.message;
+  } finally {
+    hue.disabled = false;
+  }
 });
 $('#add-player').addEventListener('submit', async (e) => {
   e.preventDefault();

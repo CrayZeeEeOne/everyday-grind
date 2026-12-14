@@ -7,6 +7,7 @@ function makeSheet(name) {
   const rows = [];
   const range = (r, c, h = 1, w = 1) => {
     const api = {
+      setValue(x) { (rows[r - 1] ||= [])[c - 1] = x; return api; },
       setValues(v) { v.forEach((line, i) => line.forEach((x, j) => { (rows[r - 1 + i] ||= [])[c - 1 + j] = x; })); return api; },
       setFormula(f) { formulas[`${name}!${r},${c}`] = f; (rows[r - 1] ||= [])[c - 1] = ''; return api; },
       setFontWeight: () => api, setNumberFormat: () => api, clearContent: () => api,
@@ -48,6 +49,8 @@ try {
   eq('trigger created', triggers > 0, true);
   eq('add players', [post({ action: 'addPlayer', name: 'Оля' }).ok, post({ action: 'addPlayer', name: 'Ян' }).ok], [true, true]);
   eq('duplicate name', post({ action: 'addPlayer', name: 'оля' }).ok, false);
+  eq('set color', [post({ action: 'setColor', playerId: 'p1', color: '#2BB3C0' }).ok, doGet().data.players.map((p) => p.color)], [true, ['#2bb3c0', '']]);
+  eq('bad color', [post({ action: 'setColor', playerId: 'p1', color: 'red;x:url(1)' }).ok, post({ action: 'setColor', playerId: 'p9', color: '#000000' }).ok], [false, false]);
   eq('formula name', post({ action: 'addPlayer', name: '=1+1' }).ok, false);
   const base = { action: 'saveResult', date: '2026-10-05', playerId: 'p1', gameId: 'wordle', actorId: 'p2', device: 'phone' };
   eq('save', post({ ...base, value: 3 }).ok, true);

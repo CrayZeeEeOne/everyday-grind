@@ -3,6 +3,7 @@
 import { DEFAULT_GAMES, computeScore, isValidValue, describeResult } from '../site/js/scoring.js';
 import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
 import { parseShare, parseAngledle, angledleTotal } from '../site/js/parse.js';
+import { playerColors, hueColor, hueOf } from '../site/js/colors.js';
 
 const g = Object.fromEntries(DEFAULT_GAMES.map((x) => [x.id, x]));
 const lines = []; let failed = 0;
@@ -82,5 +83,11 @@ const percept = 'Perceptile Daily · 2026-12-07\n83/100 · B\nCount 38 · Track 
 eq('real perceptile', parseShare(percept), { gameId: 'perceptile', value: 83, hints: 0, solved: true });
 eq('real perceptile with CRLF', parseShare(percept.replaceAll('\n', '\r\n'))?.value, 83);
 eq('perceptile score', [sc('perceptile', 83), describeResult(g.perceptile, { value: 83, solved: true })], [83, '83/100']);
+const tints = (list) => [...playerColors(list).values()];
+eq('default colors by order', tints([{ id: 'a' }, { id: 'b' }]), ['#3987e5', '#d95926']);
+eq('any chosen color wins', tints([{ id: 'a', color: '#abcdef' }, { id: 'b', color: '#abcdef' }]), ['#abcdef', '#abcdef']);
+eq('broken color ignored', tints([{ id: 'a', color: 'red;x:url(1)' }]), ['#3987e5']);
+eq('forty players, all different', new Set(tints(Array.from({ length: 40 }, (_, i) => ({ id: `p${i}` })))).size, 40);
+eq('hue round trip', [0, 90, 200, 359].map((h) => hueOf(hueColor(h))), [0, 90, 200, 359]);
 document.getElementById('out').textContent = `${failed ? 'FAILED: ' + failed : 'ALL PASSED'}\n` + lines.join('\n');
 </script>

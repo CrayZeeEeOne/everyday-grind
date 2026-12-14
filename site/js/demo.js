@@ -72,6 +72,11 @@ export function createDemoBackend() {
         return snapshot();
       }
 
+      if (body.action === 'setColor') {
+        db.players.find((p) => p.id === body.playerId).color = body.color;
+        return snapshot();
+      }
+
       const game = db.games.find((g) => g.id === body.gameId);
       const player = db.players.find((p) => p.id === body.playerId);
       const index = db.results.findIndex((r) => r.date === body.date && r.playerId === player.id && r.gameId === game.id);
