@@ -70,6 +70,9 @@ eq('sizeitup score', [sc('sizeitup', 500), sc('sizeitup', 372), sc('sizeitup', 0
 const size = 'Size It Up\n#109\n\nScore: 372/500\n\n🟥🟥🟥🟥⬜ 78\n🟥🟥🟥⬜⬜ 64\nhttps://magnitudle.com/size-it-up';
 eq('share sizeitup', parseShare(size), { gameId: 'sizeitup', value: 372, hints: 0, solved: true });
 eq('share sizeitup CRLF', parseShare(size.replaceAll('\n', '\r\n'))?.value, 372);
+const sizeSameLine = 'Size It Up #138\n\nScore: 255/500\n\n🟥🟥⬜⬜⬜ 46\n🟥🟥🟥🟥🟥 100\n🟥🟥🟥⬜⬜ 51\n🟥⬜⬜⬜⬜ 24\n🟥🟥⬜⬜⬜ 34\n\nhttps://magnitudle.com/size-it-up';
+eq('share sizeitup number on the title line', [parseShare(sizeSameLine), parseShare(sizeSameLine.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'sizeitup', value: 255, hints: 0, solved: true }, 255]);
+eq('share other variant with number', parseShare(sizeSameLine.replace('Size It Up #138', 'Size It Up: Pop Culture #138')), null);
 eq('share other variant', parseShare(size.replace('Size It Up\n', 'Size It Up: Pop Culture\n')), null);
 eq('globle until 07.12', ['2026-11-26', '2026-12-07', '2026-12-08'].map((d) => isLive(g.globle, d)), [true, true, false]);
 eq('perceptile from 08.12', ['2026-12-07', '2026-12-08'].map((d) => isLive(g.perceptile, d)), [false, true]);
