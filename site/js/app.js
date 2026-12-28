@@ -2,7 +2,7 @@
 import { loadState, send, cachedState, isDemo } from './api.js';
 import { todayKyiv } from './dates.js';
 import { html } from './html.js';
-import { computeScore, valueLimits, isValidValue, describeResult } from './scoring.js';
+import { computeScore, valueLimits, isValidValue, describeResult, cleanNumber, allowsTenths } from './scoring.js';
 import { parseShare, parseAngledle, angledleTotal, shareWarning } from './parse.js';
 import { isLive } from './stats.js';
 import { drawChart } from './chart.js';
@@ -80,7 +80,8 @@ async function save(gameId, body, date, okText) {
 // badInput: браузер повертає порожнє значення, якщо введено не число.
 function formResult(form) {
   const { value, hints } = form.elements;
-  return { value: value.value.trim().replace(',', '.'), hints: hints?.value || 0, bad: value.validity.badInput || Boolean(hints?.validity.badInput) };
+  const game = ctx.state.games.find((g) => g.id === form.dataset.game);
+  return { value: cleanNumber(value.value, Boolean(game) && allowsTenths(game)), hints: hints?.value || 0, bad: value.validity.badInput || Boolean(hints?.validity.badInput) };
 }
 
 view.addEventListener('input', (e) => {

@@ -32,8 +32,9 @@ export function parseShare(text) {
   // MapTap: "www.maptap.gg December 28", раунди емодзі, далі "Final score: 823"
   if (/maptap/i.test(t) && (m = t.match(/^\s*final score:\s*(\d+)/im))) return points('maptap', m[1]);
 
-  // Noillirk: у share-тексті лише метри, які не збігаються з балами гри (макс. 2500), тому він не рахується.
-  // Для нього є shareWarning нижче.
+  // Noillirk (сайт crowdict.com): "I got 1,875 points. Think we'll match on 5 of 10 answers?", макс. 2500.
+  // Текст-виклик "Beat my 9,350m on Noillirk" містить метри, які не збігаються з балами, тому він не рахується (shareWarning).
+  if ((/crowdict|noillirk/i.test(t) || /match on \d+ of \d+ answers/i.test(t)) && (m = t.match(/^\s*i got\s+(\d[\d.,\s]*?)\s*points\b/im))) return points('noillirk', m[1]);
 
   // Eyeshot No. 118 · 414/500
   if ((m = t.match(/^eyeshot\b[^\n]*?·\s*(\d+)\s*\/\s*500\b/im))) return points('eyeshot', m[1]);
@@ -75,7 +76,7 @@ export function shareWarning(text) {
     return 'Це посилання-виклик Noillirk, а не результат: метри в ньому не збігаються з балами гри. Впишіть бали (до 2500) у картці гри вручну.';
   }
   if (/^noillirk\b[^\n]*·[^\n]*\d\s*m\b/im.test(t)) {
-    return 'Це текст зі старої версії Noillirk (playdaily.org), бали там інші. Впишіть бали з noillirk.com (до 2500) у картці гри вручну.';
+    return 'Це текст зі старої версії Noillirk (playdaily.org), бали там інші. Впишіть бали з crowdict.com (до 2500) у картці гри вручну.';
   }
   return '';
 }

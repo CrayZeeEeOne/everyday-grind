@@ -11,7 +11,7 @@ export const DEFAULT_GAMES = [
   { id: 'perceptile', name: 'Perceptile', url: 'https://perceptile.net/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true, from: '2026-12-08' },
   { id: 'angledle', name: 'Angledle', url: 'https://angledle.com/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true },
   { id: 'krillion', name: 'Krillion', url: 'https://krillion.io/', type: 'linear', max: 700, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, until: '2026-12-27' },
-  { id: 'noillirk', name: 'Noillirk', url: 'https://noillirk.com/', type: 'linear', max: 2500, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, from: '2026-12-28' },
+  { id: 'noillirk', name: 'Noillirk', url: 'https://crowdict.com/', type: 'linear', max: 2500, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, from: '2026-12-28' },
   { id: 'plain', name: 'Plain', url: 'https://playplain.app/', type: 'linear', max: 10000, best: 0, hintPenalty: 0, table: '', unit: 'м', active: true },
   { id: 'chainle', name: 'Chainle', url: 'https://chainle.io/', type: 'linear', max: 5000, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, until: '2026-12-27' },
   { id: 'daily360', name: 'Daily360', url: 'https://www.daily360.app/', type: 'linear', max: 360, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, from: '2026-12-28' },
@@ -57,6 +57,14 @@ export function valueLimits(game) {
 
 // Одиниця "/100" означає загальний бал, який гра показує з десятими (78.7).
 export const allowsTenths = (game) => game.unit === '/100';
+
+// Те, що людина вписала в поле, у число для Number(). Для цілих результатів кома, крапка чи пропуск
+// перед рівно трьома цифрами означають тисячі ("1,875" = 1875), а для десяткових (78,7) кома є крапкою.
+export function cleanNumber(raw, tenths = false) {
+  const s = String(raw).trim().replace(/[\u00a0\u202f]/g, ' ');
+  if (!tenths && /^\d{1,3}([,. ]\d{3})+$/.test(s)) return s.replace(/[,. ]/g, '');
+  return s.replace(/ /g, '').replace(',', '.');
+}
 
 export function isValidValue(game, n) {
   const { min, max } = valueLimits(game);

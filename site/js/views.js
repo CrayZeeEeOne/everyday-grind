@@ -81,7 +81,10 @@ function gameCard(ctx, g, date) {
   const measure = g.unit === 'м' ? 'Метри' : allowsTenths(g) ? 'Загальний бал' : 'Очки';
   const label = g.type === 'linear' ? `${measure} (${num(min)}–${num(max)})` : g.type === 'table' ? `Спроба (${min}–${max})` : 'Спроби';
   // Для десяткових значень поле текстове: так приймаються і "78.7", і "78,7".
-  const kind = allowsTenths(g) ? html`type="text" inputmode="decimal"` : html`type="number" inputmode="numeric"`;
+  // Великі цілі результати теж текстові: людина може вписати "1,875" чи "1 875", а числове поле таке відкидає.
+  const kind = allowsTenths(g) ? html`type="text" inputmode="decimal"`
+    : g.type === 'linear' ? html`type="text" inputmode="${min < 0 ? 'text' : 'numeric'}" autocomplete="off"`
+    : html`type="number" inputmode="numeric"`;
   const busy = ctx.busy.has(g.id);
   return html`<form class="card ${r ? 'done' : ''}" data-game="${g.id}" novalidate>
     <div class="card-head">

@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>Тести</title><pre id="out">…</pre>
 <script type="module">
-import { DEFAULT_GAMES, computeScore, isValidValue, describeResult, MODES } from '../site/js/scoring.js';
+import { DEFAULT_GAMES, computeScore, isValidValue, describeResult, MODES, cleanNumber } from '../site/js/scoring.js';
 import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
 import { parseShare, parseAngledle, angledleTotal, shareWarning } from '../site/js/parse.js';
 import { playerColors, hueColor, hueOf } from '../site/js/colors.js';
@@ -83,8 +83,12 @@ eq('share maptap', [parseShare(maptap), parseShare(maptap.replaceAll('\n', '\r\n
 eq('maptap is in the pool but not in play', [g.maptap.active, isLive(g.maptap, '2026-12-28'), sc('maptap', 823)], [false, false, 82.3]);
 const challenge = 'Beat my 9,350m on Noillirk: https://noillirk.com/c/aEEw1jsn?utm_source=share&utm_medium=copy';
 const climb = 'Noillirk 🎈 The Daily Climb · No. 93 · 303m\n\n🟧🟦🟦🟦🟦🟥🟥\n\nClimb today\'s prompts: https://playdaily.org/noillirk';
-eq('noillirk share texts are never scored', [parseShare(challenge), parseShare(climb), shareWarning(challenge).includes('2500'), shareWarning(climb).includes('старої'), shareWarning('Wordle 1 986 5/6'), shareWarning(challenge.replace('Beat my 9,350m on Noillirk: ', ''))], [null, null, true, true, '', shareWarning(challenge)]);
+const crowd = 'I got 1,875 points. Think we\'ll match on 5 of 10 answers?\nReopen this link to compare answers.\nhttps://crowdict.com/c/aEEw1jsn?utm_source=share&utm_medium=copy&utm_campaign=hook_og&match=5';
+eq('share noillirk (crowdict)', [parseShare(crowd), parseShare(crowd.replaceAll('\n', '\r\n'))?.value, parseShare(crowd.replace('1,875', '2,500'))?.value, parseShare('I got 50 points. Nice')], [{ gameId: 'noillirk', value: 1875, hints: 0, solved: true }, 1875, 2500, null]);
+eq('noillirk challenge and old texts only warn', [parseShare(challenge), parseShare(climb), shareWarning(challenge).includes('2500'), shareWarning(climb).includes('crowdict.com'), shareWarning('Wordle 1 986 5/6'), shareWarning(crowd)], [null, null, true, true, '', '']);
 eq('noillirk is in play from 28.12', [g.noillirk.active, isLive(g.noillirk, '2026-12-28'), sc('noillirk', 303), sc('noillirk', 2500)], [true, true, 12.1, 100]);
+eq('number typed with thousands separators', ['1,875', '1 875', '1.875', '1875', ' 2 500 ', '4,802', '-7', '12', '1,87'].map((x) => cleanNumber(x)), ['1875', '1875', '1875', '1875', '2500', '4802', '-7', '12', '1.87']);
+eq('tenths keep the comma as a decimal point', [cleanNumber('78,7', true), cleanNumber('78.7', true), cleanNumber('100', true)], ['78.7', '78.7', '100']);
 const eyeshot = 'Eyeshot No. 118 · 414/500\nhttps://eyeshot.app/?x=olyYjQDV060&n=464';
 eq('share eyeshot', [parseShare(eyeshot), parseShare(eyeshot.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'eyeshot', value: 414, hints: 0, solved: true }, 414]);
 eq('eyeshot is in the pool but not in play', [g.eyeshot.active, isLive(g.eyeshot, '2026-12-28'), sc('eyeshot', 414)], [false, false, 82.8]);
