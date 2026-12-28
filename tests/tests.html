@@ -2,7 +2,7 @@
 <script type="module">
 import { DEFAULT_GAMES, computeScore, isValidValue, describeResult, MODES } from '../site/js/scoring.js';
 import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
-import { parseShare, parseAngledle, angledleTotal } from '../site/js/parse.js';
+import { parseShare, parseAngledle, angledleTotal, shareWarning } from '../site/js/parse.js';
 import { playerColors, hueColor, hueOf } from '../site/js/colors.js';
 
 const g = Object.fromEntries(DEFAULT_GAMES.map((x) => [x.id, x]));
@@ -81,9 +81,10 @@ eq('daily holes is in the pool but not in play', [g.dailyholes.active, isLive(g.
 const maptap = '[www.maptap.gg](https://www.maptap.gg) December 28\n80🌞 94🏅 62🤨 80🌞 95🏅\nFinal score: 823';
 eq('share maptap', [parseShare(maptap), parseShare(maptap.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'maptap', value: 823, hints: 0, solved: true }, 823]);
 eq('maptap is in the pool but not in play', [g.maptap.active, isLive(g.maptap, '2026-12-28'), sc('maptap', 823)], [false, false, 82.3]);
+const challenge = 'Beat my 9,350m on Noillirk: https://noillirk.com/c/aEEw1jsn?utm_source=share&utm_medium=copy';
 const climb = 'Noillirk 🎈 The Daily Climb · No. 93 · 303m\n\n🟧🟦🟦🟦🟦🟥🟥\n\nClimb today\'s prompts: https://playdaily.org/noillirk';
-eq('share noillirk', [parseShare(climb), parseShare(climb.replaceAll('\n', '\r\n'))?.value, parseShare(climb.replace('303m', '1,020m'))?.value], [{ gameId: 'noillirk', value: 303, hints: 0, solved: true }, 303, 1020]);
-eq('noillirk is in play from 28.12', [g.noillirk.active, isLive(g.noillirk, '2026-12-28'), sc('noillirk', 303)], [true, true, 43.3]);
+eq('noillirk share texts are never scored', [parseShare(challenge), parseShare(climb), shareWarning(challenge).includes('2500'), shareWarning(climb).includes('старої'), shareWarning('Wordle 1 986 5/6'), shareWarning(challenge.replace('Beat my 9,350m on Noillirk: ', ''))], [null, null, true, true, '', shareWarning(challenge)]);
+eq('noillirk is in play from 28.12', [g.noillirk.active, isLive(g.noillirk, '2026-12-28'), sc('noillirk', 303), sc('noillirk', 2500)], [true, true, 12.1, 100]);
 const eyeshot = 'Eyeshot No. 118 · 414/500\nhttps://eyeshot.app/?x=olyYjQDV060&n=464';
 eq('share eyeshot', [parseShare(eyeshot), parseShare(eyeshot.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'eyeshot', value: 414, hints: 0, solved: true }, 414]);
 eq('eyeshot is in the pool but not in play', [g.eyeshot.active, isLive(g.eyeshot, '2026-12-28'), sc('eyeshot', 414)], [false, false, 82.8]);

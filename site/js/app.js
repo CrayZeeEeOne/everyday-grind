@@ -3,7 +3,7 @@ import { loadState, send, cachedState, isDemo } from './api.js';
 import { todayKyiv } from './dates.js';
 import { html } from './html.js';
 import { computeScore, valueLimits, isValidValue, describeResult } from './scoring.js';
-import { parseShare, parseAngledle, angledleTotal } from './parse.js';
+import { parseShare, parseAngledle, angledleTotal, shareWarning } from './parse.js';
 import { isLive } from './stats.js';
 import { drawChart } from './chart.js';
 import { enableReorder } from './reorder.js';
@@ -252,7 +252,7 @@ function updatePaste() {
   else if (offDay) info = `${game.name} не входить у змагання за цей день.`;
   else if (waiting) info = `Draw It: ${angle.draw}, Higher or Lower: ${angle.higherLower}. Впишіть бали Guess, і порахую середнє.`;
   else if (angle) info = 'Бали Guess мають бути від 0 до 100.';
-  else if (text.trim()) info ='Не вдалося розпізнати. Введіть результат у картці гри вручну.';
+  else if (text.trim()) info = shareWarning(text) || 'Не вдалося розпізнати. Введіть результат у картці гри вручну.';
   $('#paste-info').textContent = info;
   $('#paste-save').disabled = !parsed;
 }

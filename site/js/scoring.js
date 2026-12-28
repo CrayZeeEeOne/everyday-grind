@@ -11,7 +11,7 @@ export const DEFAULT_GAMES = [
   { id: 'perceptile', name: 'Perceptile', url: 'https://perceptile.net/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true, from: '2026-12-08' },
   { id: 'angledle', name: 'Angledle', url: 'https://angledle.com/', type: 'linear', max: 100, best: 0, hintPenalty: 0, table: '', unit: '/100', active: true },
   { id: 'krillion', name: 'Krillion', url: 'https://krillion.io/', type: 'linear', max: 700, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, until: '2026-12-27' },
-  { id: 'noillirk', name: 'Noillirk', url: 'https://playdaily.org/noillirk', type: 'linear', max: 700, best: 0, hintPenalty: 0, table: '', unit: 'м', active: true, from: '2026-12-28' },
+  { id: 'noillirk', name: 'Noillirk', url: 'https://noillirk.com/', type: 'linear', max: 2500, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, from: '2026-12-28' },
   { id: 'plain', name: 'Plain', url: 'https://playplain.app/', type: 'linear', max: 10000, best: 0, hintPenalty: 0, table: '', unit: 'м', active: true },
   { id: 'chainle', name: 'Chainle', url: 'https://chainle.io/', type: 'linear', max: 5000, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, until: '2026-12-27' },
   { id: 'daily360', name: 'Daily360', url: 'https://www.daily360.app/', type: 'linear', max: 360, best: 0, hintPenalty: 0, table: '', unit: 'очок', active: true, from: '2026-12-28' },

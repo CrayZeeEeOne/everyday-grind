@@ -32,8 +32,8 @@ export function parseShare(text) {
   // MapTap: "www.maptap.gg December 28", раунди емодзі, далі "Final score: 823"
   if (/maptap/i.test(t) && (m = t.match(/^\s*final score:\s*(\d+)/im))) return points('maptap', m[1]);
 
-  // Noillirk 🎈 The Daily Climb · No. 93 · 303m
-  if ((m = t.match(/^noillirk\b[^\n]*?·\s*(\d[\d.,]*)\s*m\b/im))) return points('noillirk', m[1]);
+  // Noillirk: у share-тексті лише метри, які не збігаються з балами гри (макс. 2500), тому він не рахується.
+  // Для нього є shareWarning нижче.
 
   // Eyeshot No. 118 · 414/500
   if ((m = t.match(/^eyeshot\b[^\n]*?·\s*(\d+)\s*\/\s*500\b/im))) return points('eyeshot', m[1]);
@@ -66,6 +66,18 @@ export function parseShare(text) {
   if (/globle/i.test(t) && (m = t.match(/=\s*(\d+)[ \t]*$/m))) return points('globle', m[1]);
 
   return null;
+}
+
+// Тексти, схожі на share, але без придатного результату: замість "не вдалося розпізнати" показуємо причину.
+export function shareWarning(text) {
+  const t = String(text);
+  if (/\bbeat my\b[^\n]*\bon noillirk\b/i.test(t) || /noillirk\.com\/c\//i.test(t)) {
+    return 'Це посилання-виклик Noillirk, а не результат: метри в ньому не збігаються з балами гри. Впишіть бали (до 2500) у картці гри вручну.';
+  }
+  if (/^noillirk\b[^\n]*·[^\n]*\d\s*m\b/im.test(t)) {
+    return 'Це текст зі старої версії Noillirk (playdaily.org), бали там інші. Впишіть бали з noillirk.com (до 2500) у картці гри вручну.';
+  }
+  return '';
 }
 
 // Прибирає роздільники тисяч: "4,802" → 4802.

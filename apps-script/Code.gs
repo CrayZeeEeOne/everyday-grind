@@ -34,7 +34,7 @@ var DEFAULT_CONFIG = [
   ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', ''],
   ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', ''],
   ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27'],
-  ['noillirk', 'Noillirk', 'https://playdaily.org/noillirk', 'linear', 700, 0, 0, '', 'м', true, '2026-12-28', ''],
+  ['noillirk', 'Noillirk', 'https://noillirk.com/', 'linear', 2500, 0, 0, '', 'очок', true, '2026-12-28', ''],
   ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', ''],
   ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27'],
   ['daily360', 'Daily360', 'https://www.daily360.app/', 'linear', 360, 0, 0, '', 'очок', true, '2026-12-28', ''],
