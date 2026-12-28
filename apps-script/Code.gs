@@ -273,6 +273,27 @@ function adminConfig_(body) {
   });
 }
 
+// Змінює порядок ігор у Config (від нього залежить порядок у таблицях сайту).
+// Потрібен повний список id: так жодна гра не може випасти. Результати посилаються на id, а не на рядок.
+function adminOrder_(body) {
+  requireAdmin_(body);
+  var order = body.order;
+  var rows = readTable_('Config');
+  var ids = rows.map(function (r) { return r.id; });
+  if (!Array.isArray(order) || order.length !== ids.length || ids.some(function (id) { return order.indexOf(id) < 0; })
+      || order.some(function (id, i) { return order.indexOf(id) !== i; })) {
+    throw new Error('order: потрібен повний список id ігор без повторів (' + ids.length + ')');
+  }
+  if (order.join() === ids.join()) return;
+  var sh = sheet_('Config');
+  var width = SHEETS.Config.length;
+  var values = sh.getRange(2, 1, ids.length, width).getValues();
+  var byId = {};
+  values.forEach(function (v) { byId[v[0]] = v; });
+  sh.getRange(2, 1, ids.length, width).setValues(order.map(function (id) { return byId[id]; }));
+  log_({ id: '', name: 'адмін', device: '' }, 'config', today_(), 'налаштування', 'порядок ігор', ids.join(', '), order.join(', '));
+}
+
 /* ---------- Чемпіон місяця ---------- */
 
 // Записує чемпіона за кожен завершений місяць, якого ще немає в Champions.
@@ -365,7 +386,7 @@ function doGet() {
 function doPost(e) {
   return respond_(function () {
     var body = JSON.parse(e.postData.contents);
-    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_, adminConfig: adminConfig_ };
+    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_, adminConfig: adminConfig_, adminOrder: adminOrder_ };
     if (!handlers.hasOwnProperty(body.action)) throw new Error('Невідома дія');
     withLock_(function () { handlers[body.action](body); });
     return state_();

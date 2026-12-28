@@ -4,7 +4,7 @@
 #   .\apps-script\admin.ps1 -SetKey            asks for the key and saves it
 #   .\apps-script\admin.ps1 -File games.json   sends a JSON array of games (see README)
 #   .\apps-script\admin.ps1 -Show              prints the games the sheet has now
-param([string]$File, [switch]$SetKey, [switch]$Show)
+param([string]$File, [string[]]$Order, [switch]$SetKey, [switch]$Show)
 
 $ErrorActionPreference = 'Stop'
 $store = Join-Path $PSScriptRoot '..\.local\admin.json'
@@ -33,8 +33,14 @@ if ($Show) {
   return
 }
 
-if (-not $File) { throw 'Give -File games.json, -Show or -SetKey' }
+if (-not $File -and -not $Order) { throw 'Give -File games.json, -Order id1,id2,..., -Show or -SetKey' }
 if (-not $cfg.key) { throw 'No admin key. Run: .\apps-script\admin.ps1 -SetKey' }
+if ($Order) {
+  $Order = @($Order | ForEach-Object { $_ -split ',' } | Where-Object { $_ })   # -File passes a comma list as one string
+  $res = Invoke-Api @{ action = 'adminOrder'; adminKey = $cfg.key; order = @($Order) }
+  if ($res.ok) { Write-Host 'OK, order saved.' } else { Write-Host "REFUSED: $($res.error)"; exit 1 }
+  return
+}
 $games = Get-Content $File -Raw -Encoding UTF8 | ConvertFrom-Json
 $res = Invoke-Api @{ action = 'adminConfig'; adminKey = $cfg.key; games = @($games) }
 if ($res.ok) { Write-Host "OK, games in the sheet: $($res.data.games.Count)" } else { Write-Host "REFUSED: $($res.error)"; exit 1 }

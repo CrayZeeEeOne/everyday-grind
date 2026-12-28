@@ -10,6 +10,7 @@ function makeSheet(name) {
       setValue(x) { (rows[r - 1] ||= [])[c - 1] = x; return api; },
       setValues(v) { v.forEach((line, i) => line.forEach((x, j) => { (rows[r - 1 + i] ||= [])[c - 1 + j] = x; })); return api; },
       setFormula(f) { formulas[`${name}!${r},${c}`] = f; (rows[r - 1] ||= [])[c - 1] = ''; return api; },
+      getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => (rows[r - 1 + i] || [])[c - 1 + j] ?? '')),
       setFontWeight: () => api, setNumberFormat: () => api, clearContent: () => api,
     };
     return api;
@@ -117,6 +118,15 @@ delete formulas['Results!2,8']; setup();  eq('setup rewrites score formulas', /k
   const fresh = { id: 'newgame', name: 'Нова', url: 'https://example.com/', type: 'linear', max: 50, best: 0, hintPenalty: 0, unit: 'очок', active: false };
   eq('new game is appended', [adm([fresh], key).ok, game('newgame')?.max, game('newgame')?.active, game('newgame')?.table, book.Config.rows.length, book.Config.rows.every((row) => row.length === 12)], [true, 50, false, '', 20, true]);
   eq('existing game is never duplicated', [adm([fresh], key).ok, book.Config.rows.length], [true, 20]);
+  const ids = () => book.Config.rows.slice(1).map((r) => r[0]);
+  const before = ids(); const moved = [before[1], before[0], ...before.slice(2)];
+  const ord = (order, k = key) => post({ action: 'adminOrder', adminKey: k, order });
+  eq('order refused without the key', [ord(moved, 'nope').ok, ids().join() === before.join()], [false, true]);
+  eq('order must be the full list', [ord(before.slice(1)).ok, ord([...before.slice(1), 'nope']).ok, ord([before[0], before[0], ...before.slice(2)]).ok, ids().join() === before.join()], [false, false, false, true]);
+  const eralyRow = book.Config.rows[before.indexOf('eraly') + 1].slice();
+  eq('order swaps rows and keeps their data', [ord(moved).ok, ids().join() === moved.join(), JSON.stringify(book.Config.rows[moved.indexOf('eraly') + 1]) === JSON.stringify(eralyRow), book.Config.rows.every((row) => row.length === 12), doGet().data.games.map((x) => x.id).join() === moved.join()], [true, true, true, true, true]);
+  eq('order is logged', [doGet().data.log[0].action, doGet().data.log[0].after === moved.join(', ')], ['config', true]);
+  ord(before);
   resetAdminKey(); const key2 = props.ADMIN_KEY;
   eq('new key replaces the old one', [key2 !== key, adm([on], key).ok, adm([{ id: 'eraly', active: false }], key2).ok, game('eraly').active], [true, false, true, false]);
   disableAdminKey();

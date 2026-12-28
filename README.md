@@ -107,7 +107,7 @@ git push -u origin main
 3. `.\apps-script\admin.ps1 -Show` показує ігри з таблиці, а `.\apps-script\admin.ps1 -File games.json` надсилає зміни.
 
 `games.json` — список ігор. Для наявної гри потрібні `id` і лише поля, які міняєте (`active`, `from`, `until`, `max`…), для нової — усі:
-`id, name, url, type, max, best, hintPenalty, unit, active` (`table`, `from`, `until` необов’язкові). Запит або застосовується весь, або жодна його частина не застосовується. Видалити гру не можна, лише вимкнути. Кожна зміна потрапляє в «Журнал» як «налаштування».
+`id, name, url, type, max, best, hintPenalty, unit, active` (`table`, `from`, `until` необов’язкові). Запит або застосовується весь, або жодна його частина не застосовується. Видалити гру не можна, лише вимкнути. Порядок рядків (а отже, і ігор у таблицях сайту) міняє `.\apps-script\admin.ps1 -Order id1,id2,…` з повним списком id. Кожна зміна потрапляє в «Журнал» як «налаштування».
 
 Ключ дає право змінювати бали й дати ігор, тож тримайте його лише в `.local\admin.json`. Заміна: **Ключ адміністратора: замінити новим**, вимкнення: **…вимкнути**.
 
@@ -115,6 +115,9 @@ git push -u origin main
 
 Після зміни `Code.gs`: **Deploy → Manage deployments → ✏️ → Version: New version → Deploy**.
 Адреса не зміниться. Звичайний «New deployment» створив би нову.
+
+Те саме однією командою: `.\apps-script\deploy.ps1 -Description "що змінилось"`. Потрібні Node.js, `npm i -g @google/clasp`, `clasp login`, ввімкнений Google Apps Script API та файл `.local\clasp\.clasp.json` зі `scriptId` (його немає в git).
+Новий код може підхопитися із затримкою до хвилини.
 
 ## Перегляд на своєму комп’ютері
 
