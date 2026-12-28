@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>Тести</title><pre id="out">…</pre>
 <script type="module">
-import { DEFAULT_GAMES, computeScore, isValidValue, describeResult } from '../site/js/scoring.js';
+import { DEFAULT_GAMES, computeScore, isValidValue, describeResult, MODES } from '../site/js/scoring.js';
 import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
 import { parseShare, parseAngledle, angledleTotal } from '../site/js/parse.js';
 import { playerColors, hueColor, hueOf } from '../site/js/colors.js';
@@ -72,10 +72,46 @@ eq('share sizeitup', parseShare(size), { gameId: 'sizeitup', value: 372, hints: 
 eq('share sizeitup CRLF', parseShare(size.replaceAll('\n', '\r\n'))?.value, 372);
 const sizeSameLine = 'Size It Up #138\n\nScore: 255/500\n\n🟥🟥⬜⬜⬜ 46\n🟥🟥🟥🟥🟥 100\n🟥🟥🟥⬜⬜ 51\n🟥⬜⬜⬜⬜ 24\n🟥🟥⬜⬜⬜ 34\n\nhttps://magnitudle.com/size-it-up';
 eq('share sizeitup number on the title line', [parseShare(sizeSameLine), parseShare(sizeSameLine.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'sizeitup', value: 255, hints: 0, solved: true }, 255]);
+const daily360 = '[www.daily360.app](https://www.daily360.app) - Daily #26\n60/360 points · 1/8 correct\n🟥🟥🟥🟥🟥🟩🟥🟥';
+eq('share daily360', [parseShare(daily360), parseShare(daily360.replaceAll('\n', '\r\n'))?.value, parseShare('www.daily360.app - Daily #26\n0/360 points · 0/8 correct')?.value], [{ gameId: 'daily360', value: 60, hints: 0, solved: true }, 60, 0]);
+eq('daily360 is in play from 28.12', [g.daily360.active, isLive(g.daily360, '2026-12-28'), sc('daily360', 60)], [true, true, 16.7]);
+const holes = 'Daily Holes — Round #362\nStonehill Links · -1 (36)\n🟨⬜⬜\n🟩⬜🟩\n⬜🟨🟩\nLongest 310 yds · 6/21 pured\nhttps://dailyholes.com/?beat=-1&d=2026-12-28&by=Quiet+Bogey+92';
+eq('share daily holes', [parseShare(holes), parseShare(holes.replaceAll('\n', '\r\n'))?.value, parseShare(holes.replace('-1', '+3'))?.value, parseShare(holes.replace('-1', '−2'))?.value, parseShare(holes.replace('-1', 'E'))?.value], [{ gameId: 'dailyholes', value: 36, hints: 0, solved: true }, 36, 36, 36, 36]);
+eq('daily holes is in the pool but not in play', [g.dailyholes.active, isLive(g.dailyholes, '2026-12-28'), sc('dailyholes', 36)], [false, false, 65]);
+const maptap = '[www.maptap.gg](https://www.maptap.gg) December 28\n80🌞 94🏅 62🤨 80🌞 95🏅\nFinal score: 823';
+eq('share maptap', [parseShare(maptap), parseShare(maptap.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'maptap', value: 823, hints: 0, solved: true }, 823]);
+eq('maptap is in the pool but not in play', [g.maptap.active, isLive(g.maptap, '2026-12-28'), sc('maptap', 823)], [false, false, 82.3]);
+const climb = 'Noillirk 🎈 The Daily Climb · No. 93 · 303m\n\n🟧🟦🟦🟦🟦🟥🟥\n\nClimb today\'s prompts: https://playdaily.org/noillirk';
+eq('share noillirk', [parseShare(climb), parseShare(climb.replaceAll('\n', '\r\n'))?.value, parseShare(climb.replace('303m', '1,020m'))?.value], [{ gameId: 'noillirk', value: 303, hints: 0, solved: true }, 303, 1020]);
+eq('noillirk is in play from 28.12', [g.noillirk.active, isLive(g.noillirk, '2026-12-28'), sc('noillirk', 303)], [true, true, 43.3]);
+const eyeshot = 'Eyeshot No. 118 · 414/500\nhttps://eyeshot.app/?x=olyYjQDV060&n=464';
+eq('share eyeshot', [parseShare(eyeshot), parseShare(eyeshot.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'eyeshot', value: 414, hints: 0, solved: true }, 414]);
+eq('eyeshot is in the pool but not in play', [g.eyeshot.active, isLive(g.eyeshot, '2026-12-28'), sc('eyeshot', 414)], [false, false, 82.8]);
+const wordleUa = 'Wordle українською 1822 3/6\n\n⬜🟩🟩🟩⬜\n⬜⬜⬜⬜⬜\n🟩🟩🟩🟩🟩\n\nhttps://goroh.pp.ua/games/wordle';
+eq('share wordle ukrainian', [parseShare(wordleUa), parseShare(wordleUa.replaceAll('\n', '\r\n'))?.value, parseShare(wordleUa.replace('3/6', 'X/6'))], [{ gameId: 'wordleua', value: 3, hints: 0, solved: true }, 3, { gameId: 'wordleua', value: 0, hints: 0, solved: false }]);
+eq('ukrainian wordle does not turn into english', parseShare('Wordle 1 986 5/6\n').gameId, 'wordle');
+eq('wordleua is in play from 28.12', [g.wordleua.active, isLive(g.wordleua, '2026-12-28'), sc('wordleua', 3)], [true, true, 75]);
+const eraly = 'Eraly #74 · I travelled to 1657 AD\n▰▰▰▰▰▱▱▱▱▱ 330/700\n🟦🟥🟧🟧🟧🟩🟦\nhttps://eraly.io';
+eq('share eraly', [parseShare(eraly), parseShare(eraly.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'eraly', value: 330, hints: 0, solved: true }, 330]);
+eq('eraly is in the pool but not in play', [g.eraly.active, isLive(g.eraly, '2026-12-28'), sc('eraly', 330)], [false, false, 47.1]);
+const cliffle = 'Cliffle #53 · Easy · 30 m · 🔥 1\n8 · 10 · 4 · 1 · 3 · 2 · 2\ncliffle.net/#beat=53.30.easy';
+const cliffleArchive = 'Cliffle #52 · archive · -7 m\n✗ · ✗ · 6 · ✗ · ✗ · ✗ · ✗\ncliffle.net/#beat=52.-7';
+eq('share cliffle easy', [parseShare(cliffle), parseShare(cliffle.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'cliffle', value: 30, hints: 1, solved: true }, 30]);
+eq('share cliffle without easy', parseShare(cliffle.replace('Easy', 'Hard')), { gameId: 'cliffle', value: 30, hints: 0, solved: true });
+eq('share cliffle negative', [parseShare(cliffleArchive), parseShare(cliffleArchive.replace('-7', '−7'))?.value], [{ gameId: 'cliffle', value: -7, hints: 0, solved: true }, -7]);
+eq('cliffle is in the pool but not in play', [g.cliffle.active, isLive(g.cliffle, '2026-12-28')], [false, false]);
+eq('cliffle score from -21 to 70, easy halves it', [sc('cliffle', -21), sc('cliffle', -7), sc('cliffle', 30), sc('cliffle', 70), sc('cliffle', 30, { hints: 1 }), sc('cliffle', -7, { hints: 1 })], [0, 15.4, 56, 100, 28, 7.7]);
+eq('cliffle mode: Hard is the default, Easy is second', [MODES.cliffle.map(([, name]) => name), describeResult(g.cliffle, { value: -7, hints: 0, solved: true }), describeResult(g.cliffle, { value: 30, hints: 1, solved: true })], [['Hard', 'Easy'], '-7 м, Hard', '30 м, Easy']);
+eq('cliffle accepts negative values', [isValidValue(g.cliffle, -7), isValidValue(g.cliffle, -22), isValidValue(g.cliffle, 71), isValidValue(g.wordle, 0)], [true, false, false, false]);
+const hanger = 'Cliffhanger #5 · 1 m · 💡4\n⬇️⬇️💡❌💡❌❌❌💡❌❌⬇️💡🚩\ncliffle.net/cliffhanger';
+eq('share cliffhanger', [parseShare(hanger), parseShare(hanger.replaceAll('\n', '\r\n'))?.value, parseShare(cliffle)?.gameId, parseShare('Cliffhanger #6 · 7 m')?.hints], [{ gameId: 'cliffhanger', value: 1, hints: 4, solved: true }, 1, 'cliffle', 0]);
+eq('cliffhanger is in the pool but not in play', [g.cliffhanger.active, isLive(g.cliffhanger, '2026-12-28'), sc('cliffhanger', 7), sc('cliffhanger', 7, { hints: 2 }), sc('cliffhanger', 1, { hints: 4 })], [false, false, 70, 60, 0]);
 eq('share other variant with number', parseShare(sizeSameLine.replace('Size It Up #138', 'Size It Up: Pop Culture #138')), null);
 eq('share other variant', parseShare(size.replace('Size It Up\n', 'Size It Up: Pop Culture\n')), null);
 eq('globle until 07.12', ['2026-11-26', '2026-12-07', '2026-12-08'].map((d) => isLive(g.globle, d)), [true, true, false]);
 eq('perceptile from 08.12', ['2026-12-07', '2026-12-08'].map((d) => isLive(g.perceptile, d)), [false, true]);
+const swapped = [['wordle', 'wordleua'], ['krillion', 'noillirk'], ['chainle', 'daily360']];
+eq('27.12 old games, 28.12 their replacements', ['2026-12-27', '2026-12-28'].map((d) => swapped.map(([old, now]) => [isLive(g[old], d), isLive(g[now], d)])), [[[true, false], [true, false], [true, false]], [[false, true], [false, true], [false, true]]]);
 // Таблиця могла перетворити клітинку на дату: тоді приходить північ за Києвом у UTC.
 eq('date cell from sheet', ['2026-12-07', '2026-12-08'].map((d) => isLive({ active: true, from: '2026-12-07T22:00:00.000Z' }, d)), [false, true]);
 eq('inactive stays off', isLive({ active: false }, '2026-12-08'), false);

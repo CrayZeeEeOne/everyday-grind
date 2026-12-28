@@ -1,6 +1,6 @@
 // Розмітка сторінок. Дані приходять у ctx, події обробляє app.js.
 import { html, num, safeUrl } from './html.js';
-import { valueLimits, allowsTenths, describeResult } from './scoring.js';
+import { valueLimits, allowsTenths, describeResult, MODES, PICKERS } from './scoring.js';
 import { dayStandings, dayWinners, monthStandings, allDates, addDays, streaks, personalBest, badges, isLive } from './stats.js';
 import { longDate, shortDate, monthName, shiftMonth, stamp } from './dates.js';
 
@@ -69,6 +69,9 @@ export function dayView(ctx, date) {
     </div>`;
 }
 
+// Числа від from до to включно: pickList(10, 0) → 10, 9, … 0; pickList(4, 0).reverse() → 0 … 4.
+const pickList = (to, from) => Array.from({ length: to - from + 1 }, (_, i) => to - i);
+
 function gameCard(ctx, g, date) {
   const r = ctx.state.results.find((x) => x.date === date && x.playerId === ctx.me && x.gameId === g.id);
   const { min, max } = valueLimits(g);
@@ -76,7 +79,7 @@ function gameCard(ctx, g, date) {
   const value = draft.value ?? (r?.solved ? r.value : '');
   const hints = draft.hints ?? (r?.hints || '');
   const measure = g.unit === 'м' ? 'Метри' : allowsTenths(g) ? 'Загальний бал' : 'Очки';
-  const label = g.type === 'linear' ? `${measure} (0–${num(max)})` : g.type === 'table' ? `Спроба (${min}–${max})` : 'Спроби';
+  const label = g.type === 'linear' ? `${measure} (${num(min)}–${num(max)})` : g.type === 'table' ? `Спроба (${min}–${max})` : 'Спроби';
   // Для десяткових значень поле текстове: так приймаються і "78.7", і "78,7".
   const kind = allowsTenths(g) ? html`type="text" inputmode="decimal"` : html`type="number" inputmode="numeric"`;
   const busy = ctx.busy.has(g.id);
@@ -87,8 +90,12 @@ function gameCard(ctx, g, date) {
     </div>
     <p class="card-note">${r ? html`${describeResult(g, r)} · ${stamp(r.updatedAt)}` : 'ще не внесено'}</p>
     <div class="fields">
-      <label><span>${label}</span><input name="value" ${kind} min="${min}" max="${max}" step="1" value="${value}"></label>
-      ${g.hintPenalty > 0 && html`<label class="narrow"><span>Підказки</span><input name="hints" type="number" inputmode="numeric" min="0" step="1" value="${hints}" placeholder="0"></label>`}
+      ${PICKERS[g.id]
+        ? html`<label><span>На якій висоті вгадали</span><select name="value"><option value="" ${value === '' ? 'selected' : ''}>Оберіть…</option>${pickList(max, 0).map((h) => html`<option value="${h}" ${value !== '' && Number(value) === h ? 'selected' : ''}>${h === 0 ? '0 м · упали в море' : `${h} м`}</option>`)}</select></label>
+          <label class="narrow"><span>Підказки</span><select name="hints">${pickList(PICKERS[g.id].hints, 0).reverse().map((n) => html`<option value="${n}" ${Number(hints || 0) === n ? 'selected' : ''}>${n}</option>`)}</select></label>`
+        : html`<label><span>${label}</span><input name="value" ${kind} min="${min}" max="${max}" step="1" value="${value}"></label>
+          ${MODES[g.id] && html`<label class="narrow"><span>Режим</span><select name="hints">${MODES[g.id].map(([v, name]) => html`<option value="${v}" ${String(hints || 0) === v ? 'selected' : ''}>${name}</option>`)}</select></label>`}
+          ${!MODES[g.id] && g.hintPenalty > 0 && html`<label class="narrow"><span>Підказки</span><input name="hints" type="number" inputmode="numeric" min="0" step="1" value="${hints}" placeholder="0"></label>`}`}
     </div>
     <p class="preview" aria-live="polite"></p>
     <div class="actions">
@@ -199,7 +206,7 @@ export function hallView(ctx) {
     </table></div></section>`}`;
 }
 
-const ACTIONS = { add: 'додано', edit: 'змінено', delete: 'видалено', player: 'гравець', champion: 'новий чемпіон' };
+const ACTIONS = { add: 'додано', edit: 'змінено', delete: 'видалено', player: 'гравець', champion: 'новий чемпіон', config: 'налаштування' };
 
 export function logView(ctx) {
   const { actor, onlyEdits } = ctx.logFilter;
@@ -212,7 +219,7 @@ export function logView(ctx) {
       </div>
       ${rows.length === 0 ? empty('Записів немає.') : html`<div class="scroll"><table class="list log">
         <thead><tr><th>Коли</th><th>Хто вносив</th><th>Дія</th><th>За кого, день, гра</th><th>Було → стало</th></tr></thead>
-        <tbody>${rows.slice(0, 200).map((l) => html`<tr class="${l.action !== 'champion' && l.actorName !== l.playerName ? 'other' : ''}">
+        <tbody>${rows.slice(0, 200).map((l) => html`<tr class="${l.action !== 'champion' && l.action !== 'config' && l.actorName !== l.playerName ? 'other' : ''}">
           <td>${stamp(l.at)}</td><td>${l.actorName}<small>${l.device}</small></td>
           <td><span class="act ${l.action}">${ACTIONS[l.action] || l.action}</span></td>
           <td>${l.playerName}<small>${l.action === 'champion' ? monthName(String(l.date).slice(0, 7)) : shortDate(String(l.date))}${l.gameName && ` · ${l.gameName}`}</small></td>

@@ -30,11 +30,14 @@ const ss = { setSpreadsheetLocale() {}, setSpreadsheetTimeZone() {}, getSheetByN
 let NOW = '2026-11-26'; let triggers = 0;
 // Замість формули: бал = значення × 10, щойно скрипт робить flush.
 const fakeScores = () => book.Results?.rows.slice(1).forEach((r) => { if (r[7] === '') r[7] = r[4] * 10; });
-const SpreadsheetApp = { getActive: () => ss, flush: fakeScores };
+const alerts = [];
+const SpreadsheetApp = { getActive: () => ss, flush: fakeScores, getUi: () => ({ alert: (title, text) => alerts.push(text || title), ButtonSet: { OK: 1 } }) };
+const props = {};
+const PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = v; }, deleteProperty: (k) => { delete props[k]; } }) };
 const chain = new Proxy({}, { get: (_, k) => (k === 'create' ? () => triggers++ : () => chain) });
 const ScriptApp = { getProjectTriggers: () => [], newTrigger: () => chain };
 const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
-const Utilities = { formatDate: () => NOW };
+const Utilities = { formatDate: () => NOW, getUuid: () => crypto.randomUUID() };
 const ContentService = { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) };
 </script>
 <script src="../apps-script/Code.gs"></script>
@@ -44,7 +47,7 @@ const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify
 const post = (b) => doPost({ postData: { contents: JSON.stringify(b) } });
 try {
   setup(); setup();
-  eq('config not duplicated', book.Config.rows.length, 10);
+  eq('config not duplicated', book.Config.rows.length, 19);
   eq('config columns match header', book.Config.rows.every((row) => row.length === 12), true);
   eq('trigger created', triggers > 0, true);
   eq('add players', [post({ action: 'addPlayer', name: 'Оля' }).ok, post({ action: 'addPlayer', name: 'Ян' }).ok], [true, true]);
@@ -89,6 +92,35 @@ delete formulas['Results!2,8']; setup();  eq('setup rewrites score formulas', /k
   eq('champion returns after delete', doGet().data.champions.map((c) => c.name), ['Оля']);
   post({ ...late, date: '2026-11-03', playerId: 'p2', actorId: 'p2' });
   eq('current month has no champion', doGet().data.champions.map((c) => c.month), ['2026-10']);
+
+  // Керування іграми через API: лише з ключем адміністратора.
+  const adm = (games, adminKey) => post({ action: 'adminConfig', adminKey, games });
+  const game = (id) => doGet().data.games.find((x) => x.id === id);
+  const on = { id: 'eraly', active: true, from: '2026-12-29' };
+  eq('admin api is off without a key', [adm([on], 'x').ok, adm([on], '').ok, adm([on], undefined).ok], [false, false, false]);
+  showAdminKey(); const key = props.ADMIN_KEY;
+  eq('key is created and shown once', [key.length, alerts.at(-1).includes(key)], [64, true]);
+  showAdminKey(); eq('showing again keeps the same key', props.ADMIN_KEY, key);
+  eq('wrong key changes nothing', [adm([on], 'nope').ok, adm([on], key.toUpperCase()).ok, post({ action: 'adminConfig', games: [on] }).ok, game('eraly').active], [false, false, false, false]);
+  eq('right key updates only given fields', [adm([on], key).ok, game('eraly').active, game('eraly').from, game('eraly').max, game('eraly').name], [true, true, '2026-12-29', 700, 'Eraly']);
+  const entry = doGet().data.log[0];
+  eq('change is logged', [entry.action, entry.actorName, entry.gameName, entry.before, entry.after], ['config', 'адмін', 'Eraly', 'active=false, from=', 'active=true, from=2026-12-29']);
+  const logged = doGet().data.log.length; adm([on], key);
+  eq('same values are not logged again', doGet().data.log.length, logged);
+  eq('all or nothing', [adm([{ id: 'eyeshot', active: true }, { id: 'eraly', type: 'bogus' }], key).ok, game('eyeshot').active], [false, false]);
+  eq('bad fields are refused', [
+    { id: 'Bad Id', active: true }, { id: 'eraly', url: 'http://x.io/' }, { id: 'eraly', from: '2026-13-01' }, { id: 'eraly', name: '=1+1' },
+    { id: 'eraly', hintPenalty: -1 }, { id: 'eraly', table: 'a|b' }, { id: 'eraly', active: 'true' }, { id: 'eraly', max: 'many' }, { id: 'eraly', until: '2026-02-30' },
+  ].map((g) => adm([g], key).ok), Array(9).fill(false));
+  eq('duplicate ids refused', adm([{ id: 'eraly', active: false }, { id: 'eraly', active: true }], key).ok, false);
+  eq('new game needs every field', adm([{ id: 'newgame', name: 'Нова' }], key).ok, false);
+  const fresh = { id: 'newgame', name: 'Нова', url: 'https://example.com/', type: 'linear', max: 50, best: 0, hintPenalty: 0, unit: 'очок', active: false };
+  eq('new game is appended', [adm([fresh], key).ok, game('newgame')?.max, game('newgame')?.active, game('newgame')?.table, book.Config.rows.length, book.Config.rows.every((row) => row.length === 12)], [true, 50, false, '', 20, true]);
+  eq('existing game is never duplicated', [adm([fresh], key).ok, book.Config.rows.length], [true, 20]);
+  resetAdminKey(); const key2 = props.ADMIN_KEY;
+  eq('new key replaces the old one', [key2 !== key, adm([on], key).ok, adm([{ id: 'eraly', active: false }], key2).ok, game('eraly').active], [true, false, true, false]);
+  disableAdminKey();
+  eq('disabled key stops the api', [props.ADMIN_KEY, adm([on], key2).ok], [undefined, false]);
   lines.push('', formulas['Results!2,8'] || f, '', formulas['Daily!2,1'], formulas['Monthly!2,1']);
 } catch (e) { failed++; lines.push('CRASH ' + e.stack); }
 document.getElementById('out').textContent = `${failed ? 'FAILED: ' + failed : 'ALL PASSED'}\n` + lines.join('\n');

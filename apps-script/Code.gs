@@ -28,15 +28,25 @@ var TEXT_COLUMNS = {
 
 var SIX = '100|90|75|55|35|15';
 var DEFAULT_CONFIG = [
-  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', ''],
+  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', '2026-12-27'],
+  ['wordleua', 'Wordle українською', 'https://goroh.pp.ua/games/wordle', 'table', 6, 1, 0, SIX, 'спроб', true, '2026-12-28', ''],
   ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07'],
   ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', ''],
   ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', ''],
-  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', ''],
+  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27'],
+  ['noillirk', 'Noillirk', 'https://playdaily.org/noillirk', 'linear', 700, 0, 0, '', 'м', true, '2026-12-28', ''],
   ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', ''],
-  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', ''],
+  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27'],
+  ['daily360', 'Daily360', 'https://www.daily360.app/', 'linear', 360, 0, 0, '', 'очок', true, '2026-12-28', ''],
   ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true, '', ''],
-  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', '']
+  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', ''],
+  // У пулі, але не в змаганні: вмикається в Config (active = TRUE).
+  ['dailyholes', 'Daily Holes', 'https://dailyholes.com/', 'minus', 101, 1, 0, '', 'ударів', false, '', ''],
+  ['maptap', 'MapTap', 'https://www.maptap.gg/', 'linear', 1000, 0, 0, '', 'очок', false, '', ''],
+  ['eyeshot', 'Eyeshot', 'https://eyeshot.app/', 'linear', 500, 0, 0, '', 'очок', false, '', ''],
+  ['eraly', 'Eraly', 'https://eraly.io/', 'linear', 700, 0, 0, '', 'очок', false, '', ''],
+  ['cliffle', 'Cliffle', 'https://cliffle.net/', 'linear', 70, -21, 0.5, '', 'м', false, '', ''],
+  ['cliffhanger', 'Cliffhanger', 'https://cliffle.net/cliffhanger', 'linear', 10, 0, 5, '', 'м', false, '', '']
 ];
 
 /* ---------- Налаштування ---------- */
@@ -112,7 +122,7 @@ function scoreFormula_(r) {
     'penalty, N(INDEX(Config!$G:$G, cfg)), ' +
     'points, IF(kind="table", IFERROR(INDEX(SPLIT(INDEX(Config!$H:$H, cfg), "|"), 1, $E{r}), 0), ' +
     'IF(kind="log", 100*(LN(top)-LN(MAX($E{r}, low)))/(LN(top)-LN(low)), ' +
-    'IF(kind="minus", top-$E{r}, 100*$E{r}/top))), ' +
+    'IF(kind="minus", top-$E{r}, 100*($E{r}-low)/(top-low)))), ' +
     'ROUND(MAX(0, MIN(100, IF(AND(penalty>0, penalty<1), points*penalty^$F{r}, points - $F{r}*penalty))), 1)))').replace(/\{r\}/g, r);
 }
 
@@ -120,7 +130,147 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Everyday Grind')
     .addItem('Записати чемпіонів за минулі місяці', 'monthlyChampionJob')
     .addItem('Перерахувати чемпіона минулого місяця', 'recalculateLastMonth')
+    .addSeparator()
+    .addItem('Ключ адміністратора: показати або створити', 'showAdminKey')
+    .addItem('Ключ адміністратора: замінити новим', 'resetAdminKey')
+    .addItem('Ключ адміністратора: вимкнути', 'disableAdminKey')
     .addToUi();
+}
+
+/* ---------- Ключ адміністратора ---------- */
+// Ключ зберігається лише у властивостях скрипта. З ним (і тільки з ним) API дозволяє
+// змінювати вкладку Config, тобто ігри, їхні бали та дати. Без ключа така дія неможлива.
+
+function adminKey_() { return PropertiesService.getScriptProperties().getProperty('ADMIN_KEY') || ''; }
+
+function newAdminKey_() {
+  var key = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('ADMIN_KEY', key);
+  return key;
+}
+
+function showAdminKey() {
+  var key = adminKey_() || newAdminKey_();
+  SpreadsheetApp.getUi().alert('Ключ адміністратора',
+    key + '\n\nПередавайте його лише тому, кому довіряєте керування іграми. Не додавайте в репозиторій.',
+    SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function resetAdminKey() {
+  SpreadsheetApp.getUi().alert('Новий ключ адміністратора', newAdminKey_() + '\n\nСтарий ключ більше не діє.', SpreadsheetApp.getUi().ButtonSet.OK);
+}
+
+function disableAdminKey() {
+  PropertiesService.getScriptProperties().deleteProperty('ADMIN_KEY');
+  SpreadsheetApp.getUi().alert('Керування іграми через API вимкнено.');
+}
+
+// Порівняння без зупинки на першому ж розбіжному символі.
+function sameSecret_(a, b) {
+  a = String(a || ''); b = String(b || '');
+  var diff = a.length ^ b.length;
+  for (var i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+function requireAdmin_(body) {
+  var key = adminKey_();
+  if (!key) throw new Error('Керування іграми вимкнено: створіть ключ у меню таблиці');
+  if (!sameSecret_(body.adminKey, key)) throw new Error('Неправильний ключ адміністратора');
+}
+
+var GAME_TYPES = ['table', 'log', 'minus', 'linear'];
+
+// Перевіряє поля гри. Для нової гри потрібні всі, крім table, from та until.
+function checkGame_(g, isNew) {
+  var out = {};
+  var has = function (k) { return g.hasOwnProperty(k); };
+  var need = function (k) { if (isNew && !has(k)) throw new Error('Для нової гри потрібне поле ' + k); return has(k); };
+  var text = function (v, label, max) {
+    v = String(v).replace(/\s+/g, ' ').trim();
+    if (!v || v.length > max) throw new Error(label + ': від 1 до ' + max + ' символів');
+    if (/^[=+\-@']/.test(v)) throw new Error(label + ' не може починатися з = + - @ \'');
+    return v;
+  };
+  var num = function (v, label) {
+    if (v === '' || v === null || !isFinite(Number(v))) throw new Error(label + ': потрібне число');
+    return Number(v);
+  };
+  if (need('name')) out.name = text(g.name, 'name', 40);
+  if (need('url')) {
+    var url = String(g.url).trim();
+    if (!/^https:\/\/[^\s]+$/.test(url) || url.length > 200) throw new Error('url має починатися з https://');
+    out.url = url;
+  }
+  if (need('type')) {
+    if (GAME_TYPES.indexOf(g.type) < 0) throw new Error('type: ' + GAME_TYPES.join(', '));
+    out.type = g.type;
+  }
+  if (need('max')) out.max = num(g.max, 'max');
+  if (need('best')) out.best = num(g.best, 'best');
+  if (need('hintPenalty')) {
+    out.hintPenalty = num(g.hintPenalty, 'hintPenalty');
+    if (out.hintPenalty < 0) throw new Error('hintPenalty не може бути від’ємним');
+  }
+  if (has('table')) {
+    var table = String(g.table);
+    if (table !== '' && !/^\d+(\|\d+)*$/.test(table)) throw new Error('table: числа через |, наприклад 100|90|75');
+    out.table = table;
+  }
+  if (need('unit')) out.unit = text(g.unit, 'unit', 12);
+  if (need('active')) {
+    if (typeof g.active !== 'boolean') throw new Error('active: true або false');
+    out.active = g.active;
+  }
+  ['from', 'until'].forEach(function (k) {
+    if (!has(k)) return;
+    var v = String(g[k]);
+    if (v !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(v) || new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) !== v)) {
+      throw new Error(k + ': дата РРРР-ММ-ДД або порожньо');
+    }
+    out[k] = v;
+  });
+  if (isNew && !out.hasOwnProperty('table')) out.table = '';
+  return out;
+}
+
+// Додає нові ігри та змінює вказані поля наявних (за id). Нічого не видаляє: гру вимикають через active.
+function adminConfig_(body) {
+  requireAdmin_(body);
+  var games = body.games;
+  if (!Array.isArray(games) || !games.length || games.length > 30) throw new Error('games: список від 1 до 30 ігор');
+  var head = SHEETS.Config;
+  var table = readTable_('Config');
+  var seen = {};
+  var plan = games.map(function (g) {
+    var id = String(g.id || '');
+    if (!/^[a-z0-9]{1,30}$/.test(id)) throw new Error('Неправильний id: ' + id);
+    if (seen[id]) throw new Error('id повторюється в запиті: ' + id);
+    seen[id] = true;
+    var row = table.filter(function (r) { return r.id === id; })[0];
+    return { id: id, row: row, fields: checkGame_(g, !row) };
+  });
+  // Спершу перевіряємо все, потім пишемо: так зміни або застосовуються всі, або жодна.
+  var sh = sheet_('Config');
+  plan.forEach(function (p) {
+    var before = '', after = [];
+    if (p.row) {
+      var changed = Object.keys(p.fields).filter(function (k) { return String(p.row[k]) !== String(p.fields[k]); });
+      if (!changed.length) return;
+      changed.forEach(function (k) {
+        var col = head.indexOf(k) + 1;
+        if (TEXT_COLUMNS.Config.indexOf(String.fromCharCode(64 + col)) >= 0) sh.getRange(p.row._row, col).setNumberFormat('@');
+        sh.getRange(p.row._row, col).setValue(p.fields[k]);
+      });
+      before = changed.map(function (k) { return k + '=' + p.row[k]; }).join(', ');
+      after = changed.map(function (k) { return k + '=' + p.fields[k]; });
+    } else {
+      var fields = p.fields; fields.id = p.id;
+      appendRow_('Config', head.map(function (k) { return fields.hasOwnProperty(k) ? fields[k] : ''; }));
+      after = ['нова гра'];
+    }
+    log_({ id: '', name: 'адмін', device: '' }, 'config', today_(), 'налаштування', p.fields.name || String(p.row.name), before, after.join(', '));
+  });
 }
 
 /* ---------- Чемпіон місяця ---------- */
@@ -215,7 +365,7 @@ function doGet() {
 function doPost(e) {
   return respond_(function () {
     var body = JSON.parse(e.postData.contents);
-    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_ };
+    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_, adminConfig: adminConfig_ };
     if (!handlers.hasOwnProperty(body.action)) throw new Error('Невідома дія');
     withLock_(function () { handlers[body.action](body); });
     return state_();
@@ -269,7 +419,7 @@ function saveResult_(body) {
   var hints = Number(game.hintPenalty) > 0 ? checkInt_(body.hints || 0, 0, 1000, 'Підказки') : 0;
   var value = 0;
   if (solved) {
-    var min = game.type === 'linear' ? 0 : 1;
+    var min = game.type === 'linear' ? Number(game.best) || 0 : 1;
     var max = game.type === 'table' ? String(game.table).split('|').length
       : game.type === 'linear' ? Number(game.max) : 100000;
     // Одиниця "/100" означає загальний бал із десятими (78.7).
@@ -343,7 +493,8 @@ function describe_(game, r) {
   var text = game.type === 'table' ? r.value + '/' + game.max
     : game.unit === '/100' ? r.value + '/100'
     : game.unit === 'м' ? r.value + ' м' : game.unit + ': ' + r.value;
-  if (Number(game.hintPenalty) && Number(r.hints)) text += ', підказок: ' + r.hints;
+  if (game.id === 'cliffle') text += Number(r.hints) ? ', Easy' : ', Hard'; // режим Easy зберігається як 1 "підказка"
+  else if (Number(game.hintPenalty) && Number(r.hints)) text += ', підказок: ' + r.hints;
   return text;
 }
 
