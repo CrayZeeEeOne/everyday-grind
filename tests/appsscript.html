@@ -130,7 +130,7 @@ delete formulas['Results!2,8']; setup();  eq('setup rewrites score formulas', /k
 
   // Ротація: з певної дати набір ігор дня вибирається випадково з пулу (pool = TRUE) і більше не змінюється.
   const pool = () => doGet().data.games.filter((x) => x.pool).map((x) => x.id);
-  eq('pool flags come from the sheet', [game('sizeitup').pool, game('wordle').pool, game('newgame').pool, pool().length], [true, false, false, 15]);
+  eq('pool flags come from the sheet', [game('sizeitup').pool, game('wordle').pool, game('newgame').pool, pool().length], [true, true, false, 19]);
   eq('rotation: nothing is written before the start date', [Object.keys(doGet().data.lineup).length, doGet().data.rotation.from, !!book.Lineup], [0, '2027-01-01', true]);
   ROTATION.from = '2026-11-24';
   const first = doGet().data;

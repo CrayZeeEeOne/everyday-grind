@@ -132,7 +132,7 @@ eq('rotation: the lineup decides from the start date, Config before it', [
 ], [true, true, false, false, false, false, false]);
 setSchedule(null);
 eq('without a schedule the old rules apply', [isLive(g.wordle, '2027-01-05'), isLive(g.sizeitup, '2027-01-05')], [false, true]);
-eq('pool: current and pool games, not the retired ones', [DEFAULT_GAMES.filter((x) => x.pool).length, ['wordle', 'globle', 'krillion', 'chainle'].map((id) => g[id].pool)], [15, [false, false, false, false]]);
+eq('pool: every game takes part in the random draw', [DEFAULT_GAMES.length, DEFAULT_GAMES.filter((x) => x.pool).length], [19, 19]);
 const full = (date, ids) => ids.map((gameId) => ({ date, playerId: 'a', gameId, score: 1, value: 50, solved: true }));
 const lineup = (date) => DEFAULT_GAMES.filter((x) => isLive(x, date)).map((x) => x.id);
 eq('full set counts the lineup of that day', badges([...full('2026-12-07', lineup('2026-12-07')), ...full('2026-12-08', lineup('2026-12-08'))], 'a', DEFAULT_GAMES).find((b) => b.label === 'Повний комплект')?.count, 2);

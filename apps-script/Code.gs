@@ -34,15 +34,15 @@ var TEXT_COLUMNS = {
 
 var SIX = '100|90|75|55|35|15';
 var DEFAULT_CONFIG = [
-  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', '2026-12-27', false],
+  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', '2026-12-27', true],
   ['wordleua', 'Wordle українською', 'https://goroh.pp.ua/games/wordle', 'table', 6, 1, 0, SIX, 'спроб', true, '2026-12-28', '', true],
-  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07', false],
+  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07', true],
   ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', '', true],
   ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', '', true],
-  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27', false],
+  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27', true],
   ['noillirk', 'Noillirk', 'https://crowdict.com/', 'linear', 2500, 0, 0, '', 'очок', true, '2026-12-28', '', true],
   ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', '', true],
-  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27', false],
+  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27', true],
   ['daily360', 'Daily360', 'https://www.daily360.app/', 'linear', 360, 0, 0, '', 'очок', true, '2026-12-28', '', true],
   ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true, '', '', true],
   ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', '', true],
