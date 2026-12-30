@@ -2,8 +2,15 @@
 import { round1 } from './scoring.js';
 import { dayKey } from './dates.js';
 
-// Чи входить гра в змагання цього дня. from і until (включно) можна не задавати.
+// Розклад ротації: від дати from набір ігор дня беруть з state.lineup (його записує таблиця), а не з Config.
+let schedule = null;
+export function setSchedule(rotation, lineup) {
+  schedule = rotation?.from ? { from: rotation.from, lineup: lineup || {} } : null;
+}
+
+// Чи входить гра в змагання цього дня. До ротації: active та from/until (включно, їх можна не задавати).
 export function isLive(game, date) {
+  if (schedule && date >= schedule.from) return (schedule.lineup[date] || []).includes(game.id);
   const from = dayKey(game.from), until = dayKey(game.until);
   return Boolean(game.active) && (!from || date >= from) && (!until || date <= until);
 }

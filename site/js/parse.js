@@ -26,8 +26,11 @@ export function parseShare(text) {
   // Daily360: "www.daily360.app - Daily #26", далі "60/360 points · 1/8 correct"
   if (/daily\s*#\d+/i.test(t) && (m = t.match(/^\s*(\d+)\s*\/\s*360\s*points\b/im))) return points('daily360', m[1]);
 
-  // Daily Holes — Round #362, далі "Stonehill Links · -1 (36)": у дужках удари (менше = краще)
-  if (/^daily holes\b/im.test(t) && (m = t.match(/·\s*(?:[+\-−]\d+|E)\s*\((\d+)\)/m))) return points('dailyholes', m[1]);
+  // Daily Holes — Round #362, далі "Stonehill Links · -1 (36)": рахуємо відхилення від пари (-1, +3 або E), а не удари,
+  // бо пара щодня інша (36–38).
+  if (/^daily holes\b/im.test(t) && (m = t.match(/·\s*([+\-−]\d+|E)\s*\(\d+\)/m))) {
+    return { gameId: 'dailyholes', value: m[1] === 'E' ? 0 : Number(m[1].replace('−', '-')), hints: 0, solved: true };
+  }
 
   // MapTap: "www.maptap.gg December 28", раунди емодзі, далі "Final score: 823"
   if (/maptap/i.test(t) && (m = t.match(/^\s*final score:\s*(\d+)/im))) return points('maptap', m[1]);
@@ -35,6 +38,9 @@ export function parseShare(text) {
   // Noillirk (сайт crowdict.com): "I got 1,875 points. Think we'll match on 5 of 10 answers?", макс. 2500.
   // Текст-виклик "Beat my 9,350m on Noillirk" містить метри, які не збігаються з балами, тому він не рахується (shareWarning).
   if ((/crowdict|noillirk/i.test(t) || /match on \d+ of \d+ answers/i.test(t)) && (m = t.match(/^\s*i got\s+(\d[\d.,\s]*?)\s*points\b/im))) return points('noillirk', m[1]);
+
+  // Tipping Point ⚖️ 456 / 1,000, далі рядки "🎯 Balanced", "📉 6% off"
+  if ((m = t.match(/^tipping point\b[^\n]*?(\d[\d,.]*)\s*\/\s*1[,.]?000\b/im))) return points('tippingpoint', m[1]);
 
   // Eyeshot No. 118 · 414/500
   if ((m = t.match(/^eyeshot\b[^\n]*?·\s*(\d+)\s*\/\s*500\b/im))) return points('eyeshot', m[1]);

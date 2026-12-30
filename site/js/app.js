@@ -4,7 +4,7 @@ import { todayKyiv } from './dates.js';
 import { html } from './html.js';
 import { computeScore, valueLimits, isValidValue, describeResult, cleanNumber, allowsTenths } from './scoring.js';
 import { parseShare, parseAngledle, angledleTotal, shareWarning } from './parse.js';
-import { isLive } from './stats.js';
+import { isLive, setSchedule } from './stats.js';
 import { drawChart } from './chart.js';
 import { enableReorder } from './reorder.js';
 import { dayView, monthView, monthSeries, historyView, hallView, logView, dot } from './views.js';
@@ -38,6 +38,7 @@ function render() {
   const r = route();
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('active', a.dataset.tab === (r.past ? 'history' : r.tab)));
   if (!ctx.state) return;
+  setSchedule(ctx.state.rotation, ctx.state.lineup);
   if (ctx.me && !ctx.state.players.some((p) => p.id === ctx.me)) ctx.me = null;
   $('#me').innerHTML = String(ctx.me ? html`${dot(ctx, ctx.me)}${ctx.name(ctx.me)}` : html`Хто ви?`);
 

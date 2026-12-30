@@ -3,7 +3,23 @@ import { DEFAULT_GAMES, computeScore, valueLimits, isValidValue, describeResult 
 import { monthStandings, addDays, isLive } from './stats.js';
 import { todayKyiv, shiftMonth } from './dates.js';
 
-const KEY = 'eg.demo.v11';
+const KEY = 'eg.demo.v13';
+
+// Те саме правило, що в таблиці: з цієї дати набір дня випадковий, але в демо він залежить від дати,
+// тому однаковий для всіх оновлень сторінки (таблиця натомість записує його у вкладку Lineup).
+const ROTATION = { from: '2027-01-01', size: 8 };
+
+function demoLineup(games, today) {
+  const ids = games.filter((g) => g.pool).map((g) => g.id);
+  const lineup = {};
+  for (let date = ROTATION.from; date <= addDays(today, 30); date = addDays(date, 1)) {
+    let s = Number(date.replaceAll('-', ''));
+    const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const order = ids.map((id) => [rnd(), id]).sort((a, b) => a[0] - b[0]).slice(0, ROTATION.size).map(([, id]) => id);
+    lineup[date] = ids.filter((id) => order.includes(id));
+  }
+  return lineup;
+}
 
 function championsOf(results, players, month) {
   return monthStandings(results, month).filter((r) => r.place === 1 && r.total > 0)
@@ -43,7 +59,7 @@ export function createDemoBackend() {
   if (!db) db = seed();
   const snapshot = () => {
     localStorage.setItem(KEY, JSON.stringify(db));
-    return structuredClone({ ...db, today: todayKyiv() });
+    return structuredClone({ ...db, today: todayKyiv(), rotation: ROTATION, lineup: demoLineup(db.games, todayKyiv()) });
   };
 
   // Чемпіон завершеного місяця перераховується після кожної зміни.

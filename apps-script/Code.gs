@@ -7,9 +7,14 @@
 var TZ = 'Europe/Kiev';
 var LOG_LIMIT = 300;
 
+// З цієї дати набір ігор дня не береться з Config (active/from/until), а вибирається випадково
+// з ігор, у яких pool = TRUE, і записується у вкладку Lineup. Записаний день більше не змінюється.
+var ROTATION = { from: '2027-01-01', size: 8 };
+
 var SHEETS = {
   Players: ['id', 'name', 'active', 'createdAt', 'color'],
-  Config: ['id', 'name', 'url', 'type', 'max', 'best', 'hintPenalty', 'table', 'unit', 'active', 'from', 'until'],
+  Config: ['id', 'name', 'url', 'type', 'max', 'best', 'hintPenalty', 'table', 'unit', 'active', 'from', 'until', 'pool'],
+  Lineup: ['date', 'games'],
   Results: ['key', 'date', 'playerId', 'gameId', 'value', 'hints', 'solved', 'score', 'createdAt', 'updatedAt', 'updatedBy'],
   Log: ['at', 'actorId', 'actorName', 'device', 'action', 'date', 'playerName', 'gameName', 'before', 'after'],
   Daily: ['date', 'playerId', 'rawTotal', 'games', 'name', 'total', 'place', 'month', 'win'],
@@ -21,6 +26,7 @@ var SHEETS = {
 var TEXT_COLUMNS = {
   Players: ['A', 'B', 'D', 'E'],
   Config: ['A', 'H', 'K', 'L'],
+  Lineup: ['A', 'B'],
   Results: ['A', 'B', 'C', 'D', 'I', 'J', 'K'],
   Log: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'],
   Champions: ['A', 'B', 'C', 'F']
@@ -28,25 +34,26 @@ var TEXT_COLUMNS = {
 
 var SIX = '100|90|75|55|35|15';
 var DEFAULT_CONFIG = [
-  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', '2026-12-27'],
-  ['wordleua', 'Wordle українською', 'https://goroh.pp.ua/games/wordle', 'table', 6, 1, 0, SIX, 'спроб', true, '2026-12-28', ''],
-  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07'],
-  ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', ''],
-  ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', ''],
-  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27'],
-  ['noillirk', 'Noillirk', 'https://crowdict.com/', 'linear', 2500, 0, 0, '', 'очок', true, '2026-12-28', ''],
-  ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', ''],
-  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27'],
-  ['daily360', 'Daily360', 'https://www.daily360.app/', 'linear', 360, 0, 0, '', 'очок', true, '2026-12-28', ''],
-  ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true, '', ''],
-  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', ''],
-  // У пулі, але не в змаганні: вмикається в Config (active = TRUE).
-  ['dailyholes', 'Daily Holes', 'https://dailyholes.com/', 'minus', 101, 1, 0, '', 'ударів', false, '', ''],
-  ['maptap', 'MapTap', 'https://www.maptap.gg/', 'linear', 1000, 0, 0, '', 'очок', false, '', ''],
-  ['eyeshot', 'Eyeshot', 'https://eyeshot.app/', 'linear', 500, 0, 0, '', 'очок', false, '', ''],
-  ['eraly', 'Eraly', 'https://eraly.io/', 'linear', 700, 0, 0, '', 'очок', false, '', ''],
-  ['cliffle', 'Cliffle', 'https://cliffle.net/', 'linear', 70, -21, 0.5, '', 'м', false, '', ''],
-  ['cliffhanger', 'Cliffhanger', 'https://cliffle.net/cliffhanger', 'linear', 10, 0, 5, '', 'м', false, '', '']
+  ['wordle', 'Wordle', 'https://www.nytimes.com/games/wordle/index.html', 'table', 6, 1, 0, SIX, 'спроб', true, '', '2026-12-27', false],
+  ['wordleua', 'Wordle українською', 'https://goroh.pp.ua/games/wordle', 'table', 6, 1, 0, SIX, 'спроб', true, '2026-12-28', '', true],
+  ['globle', 'Globle', 'https://globle-game.com/', 'log', 100, 1, 0, '', 'спроб', true, '', '2026-12-07', false],
+  ['perceptile', 'Perceptile', 'https://perceptile.net/', 'linear', 100, 0, 0, '', '/100', true, '2026-12-08', '', true],
+  ['angledle', 'Angledle', 'https://angledle.com/', 'linear', 100, 0, 0, '', '/100', true, '', '', true],
+  ['krillion', 'Krillion', 'https://krillion.io/', 'linear', 700, 0, 0, '', 'очок', true, '', '2026-12-27', false],
+  ['noillirk', 'Noillirk', 'https://crowdict.com/', 'linear', 2500, 0, 0, '', 'очок', true, '2026-12-28', '', true],
+  ['plain', 'Plain', 'https://playplain.app/', 'linear', 10000, 0, 0, '', 'м', true, '', '', true],
+  ['chainle', 'Chainle', 'https://chainle.io/', 'linear', 5000, 0, 0, '', 'очок', true, '', '2026-12-27', false],
+  ['daily360', 'Daily360', 'https://www.daily360.app/', 'linear', 360, 0, 0, '', 'очок', true, '2026-12-28', '', true],
+  ['contexto', 'Contexto', 'https://contexto.me/', 'minus', 101, 1, 0.5, '', 'спроб', true, '', '', true],
+  ['sizeitup', 'Size It Up', 'https://magnitudle.com/size-it-up', 'linear', 500, 0, 0, '', 'очок', true, '', '', true],
+  // Не в змаганні до ротації (active = FALSE), але беруть участь у випадковому виборі (pool = TRUE).
+  ['dailyholes', 'Daily Holes', 'https://dailyholes.com/', 'linear', -18, 12, 0, '', 'від пари', false, '', '', true],
+  ['maptap', 'MapTap', 'https://www.maptap.gg/', 'linear', 1000, 0, 0, '', 'очок', false, '', '', true],
+  ['eyeshot', 'Eyeshot', 'https://eyeshot.app/', 'linear', 500, 0, 0, '', 'очок', false, '', '', true],
+  ['eraly', 'Eraly', 'https://eraly.io/', 'linear', 700, 0, 0, '', 'очок', false, '', '', true],
+  ['cliffle', 'Cliffle', 'https://cliffle.net/', 'linear', 70, -21, 0.5, '', 'м', false, '', '', true],
+  ['cliffhanger', 'Cliffhanger', 'https://cliffle.net/cliffhanger', 'linear', 10, 0, 5, '', 'м', false, '', '', true],
+  ['tippingpoint', 'Tipping Point', 'https://playdaily.org/tipping-point', 'linear', 1000, 0, 0, '', 'очок', false, '', '', true]
 ];
 
 /* ---------- Налаштування ---------- */
@@ -222,6 +229,11 @@ function checkGame_(g, isNew) {
     if (typeof g.active !== 'boolean') throw new Error('active: true або false');
     out.active = g.active;
   }
+  if (has('pool')) {
+    if (typeof g.pool !== 'boolean') throw new Error('pool: true або false');
+    out.pool = g.pool;
+  }
+  if (isNew && !has('pool')) out.pool = false;
   ['from', 'until'].forEach(function (k) {
     if (!has(k)) return;
     var v = String(g[k]);
@@ -237,6 +249,7 @@ function checkGame_(g, isNew) {
 // Додає нові ігри та змінює вказані поля наявних (за id). Нічого не видаляє: гру вимикають через active.
 function adminConfig_(body) {
   requireAdmin_(body);
+  ensureColumns_('Config');
   var games = body.games;
   if (!Array.isArray(games) || !games.length || games.length > 30) throw new Error('games: список від 1 до 30 ігор');
   var head = SHEETS.Config;
@@ -277,6 +290,7 @@ function adminConfig_(body) {
 // Потрібен повний список id: так жодна гра не може випасти. Результати посилаються на id, а не на рядок.
 function adminOrder_(body) {
   requireAdmin_(body);
+  ensureColumns_('Config');
   var order = body.order;
   var rows = readTable_('Config');
   var ids = rows.map(function (r) { return r.id; });
@@ -292,6 +306,102 @@ function adminOrder_(body) {
   values.forEach(function (v) { byId[v[0]] = v; });
   sh.getRange(2, 1, ids.length, width).setValues(order.map(function (id) { return byId[id]; }));
   log_({ id: '', name: 'адмін', device: '' }, 'config', today_(), 'налаштування', 'порядок ігор', ids.join(', '), order.join(', '));
+}
+
+/* ---------- Набір ігор дня (ротація) ---------- */
+
+// Додає в наявну вкладку колонки, яких їй бракує (так з'явилась колонка pool у Config).
+function ensureColumns_(name) {
+  var sh = sheet_(name);
+  var want = SHEETS[name];
+  var have = sh.getRange(1, 1, 1, want.length).getValues()[0];
+  want.forEach(function (title, i) {
+    if (have[i] === '' || have[i] === undefined) sh.getRange(1, i + 1).setValue(title).setFontWeight('bold');
+  });
+}
+
+function ensureSheet_(name) {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, SHEETS[name].length).setValues([SHEETS[name]]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    (TEXT_COLUMNS[name] || []).forEach(function (col) { sh.getRange(col + ':' + col).setNumberFormat('@'); });
+  }
+  return sh;
+}
+
+function nextDay_(date) {
+  return new Date(new Date(date + 'T12:00:00Z').getTime() + 86400000).toISOString().slice(0, 10);
+}
+
+// Дні від початку ротації до сьогодні включно.
+function rotationDates_() {
+  var out = [], d = ROTATION.from, end = today_();
+  while (d <= end && out.length < 800) { out.push(d); d = nextDay_(d); }
+  return out;
+}
+
+function lineupMap_() {
+  var map = {};
+  readTable_('Lineup').forEach(function (r) { map[String(r.date)] = String(r.games || '').split(',').filter(String); });
+  return map;
+}
+
+// size випадкових id з пулу, у тому порядку, у якому ігри стоять у Config.
+function pickGames_(ids, size) {
+  var pool = ids.slice();
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+  }
+  var chosen = pool.slice(0, size);
+  return ids.filter(function (id) { return chosen.indexOf(id) >= 0; });
+}
+
+// Повертає набір ігор для кожного дня ротації; відсутні дні (перше відкриття сайту того дня) дописує.
+function ensureLineup_() {
+  var dates = rotationDates_();
+  if (!dates.length) return {};
+  ensureSheet_('Lineup');
+  var have = lineupMap_();
+  if (!dates.some(function (d) { return !have[d]; })) return have;
+  withLock_(function () {
+    have = lineupMap_(); // поки чекали на замок, хтось міг устигнути раніше
+    var ids = readTable_('Config').filter(function (g) { return isTrue_(g.pool); }).map(function (g) { return g.id; });
+    if (!ids.length) return;
+    dates.forEach(function (d) {
+      if (have[d]) return;
+      var picked = pickGames_(ids, ROTATION.size);
+      appendRow_('Lineup', [d, picked.join(',')]);
+      have[d] = picked;
+    });
+  });
+  return have;
+}
+
+// Вручну задає набір ігор на день (виправити або спланувати наперед). Лише з ключем адміністратора.
+function adminLineup_(body) {
+  requireAdmin_(body);
+  var date = String(body.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < ROTATION.from || new Date(date + 'T12:00:00Z').toISOString().slice(0, 10) !== date) {
+    throw new Error('date: РРРР-ММ-ДД, не раніше ' + ROTATION.from);
+  }
+  var ids = readTable_('Config').map(function (g) { return g.id; });
+  var games = body.games;
+  if (!Array.isArray(games) || !games.length || games.length > 30 ||
+      games.some(function (id, i) { return ids.indexOf(id) < 0 || games.indexOf(id) !== i; })) {
+    throw new Error('games: список id наявних ігор без повторів');
+  }
+  ensureSheet_('Lineup');
+  var row = readTable_('Lineup').filter(function (r) { return String(r.date) === date; })[0];
+  var before = row ? String(row.games) : '';
+  var value = games.join(',');
+  if (before === value) return;
+  if (row) sheet_('Lineup').getRange(row._row, 2).setValue(value);
+  else appendRow_('Lineup', [date, value]);
+  log_({ id: '', name: 'адмін', device: '' }, 'config', today_(), 'набір ігор', date, before, value);
 }
 
 /* ---------- Чемпіон місяця ---------- */
@@ -386,7 +496,7 @@ function doGet() {
 function doPost(e) {
   return respond_(function () {
     var body = JSON.parse(e.postData.contents);
-    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_, adminConfig: adminConfig_, adminOrder: adminOrder_ };
+    var handlers = { saveResult: saveResult_, deleteResult: deleteResult_, addPlayer: addPlayer_, setColor: setColor_, adminConfig: adminConfig_, adminOrder: adminOrder_, adminLineup: adminLineup_ };
     if (!handlers.hasOwnProperty(body.action)) throw new Error('Невідома дія');
     withLock_(function () { handlers[body.action](body); });
     return state_();
@@ -404,18 +514,21 @@ function respond_(fn) {
 }
 
 function state_() {
+  var lineup = ensureLineup_(); // має виконуватися поза замком: сама бере його, коли треба дописати дні
   SpreadsheetApp.flush(); // щоб формули встигли порахувати бали
   var strip = function (rows) {
     return rows.map(function (r) { delete r._row; return r; });
   };
   return {
     today: today_(),
+    rotation: { from: ROTATION.from, size: ROTATION.size },
+    lineup: lineup,
     players: strip(readTable_('Players')).map(function (p) {
       return { id: p.id, name: p.name, active: isTrue_(p.active), color: String(p.color || '') };
     }),
     games: strip(readTable_('Config')).map(function (g) {
       g.max = Number(g.max); g.best = Number(g.best); g.hintPenalty = Number(g.hintPenalty);
-      g.table = String(g.table); g.active = isTrue_(g.active);
+      g.table = String(g.table); g.active = isTrue_(g.active); g.pool = isTrue_(g.pool);
       return g;
     }),
     results: strip(readTable_('Results')).map(function (r) {
@@ -443,6 +556,11 @@ function saveResult_(body) {
     var min = game.type === 'linear' ? Number(game.best) || 0 : 1;
     var max = game.type === 'table' ? String(game.table).split('|').length
       : game.type === 'linear' ? Number(game.max) : 100000;
+    if (game.type === 'linear' && Number(game.best) > Number(game.max)) {
+      // Шкала "менше = краще" (Daily Holes): межі ширші за шкалу, бал обрізається формулою.
+      min = Number(game.max) - 20;
+      max = Number(game.best) + 40;
+    }
     // Одиниця "/100" означає загальний бал із десятими (78.7).
     value = game.unit === '/100' ? checkTenths_(body.value, min, max, 'Результат') : checkInt_(body.value, min, max, 'Результат');
   }
@@ -513,7 +631,9 @@ function describe_(game, r) {
   if (!isTrue_(r.solved)) return 'не пройдено';
   var text = game.type === 'table' ? r.value + '/' + game.max
     : game.unit === '/100' ? r.value + '/100'
-    : game.unit === 'м' ? r.value + ' м' : game.unit + ': ' + r.value;
+    : game.unit === 'м' ? r.value + ' м'
+    : game.unit === 'від пари' ? (Number(r.value) === 0 ? 'пара' : (r.value > 0 ? '+' + r.value : '−' + (-r.value)) + ' від пари')
+    : game.unit + ': ' + r.value;
   if (game.id === 'cliffle') text += Number(r.hints) ? ', Easy' : ', Hard'; // режим Easy зберігається як 1 "підказка"
   else if (Number(game.hintPenalty) && Number(r.hints)) text += ', підказок: ' + r.hints;
   return text;

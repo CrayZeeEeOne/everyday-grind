@@ -48,8 +48,8 @@ const eq = (n, got, want) => { const ok = JSON.stringify(got) === JSON.stringify
 const post = (b) => doPost({ postData: { contents: JSON.stringify(b) } });
 try {
   setup(); setup();
-  eq('config not duplicated', book.Config.rows.length, 19);
-  eq('config columns match header', book.Config.rows.every((row) => row.length === 12), true);
+  eq('config not duplicated', book.Config.rows.length, 20);
+  eq('config columns match header', book.Config.rows.every((row) => row.length === 13), true);
   eq('trigger created', triggers > 0, true);
   eq('add players', [post({ action: 'addPlayer', name: 'Оля' }).ok, post({ action: 'addPlayer', name: 'Ян' }).ok], [true, true]);
   eq('duplicate name', post({ action: 'addPlayer', name: 'оля' }).ok, false);
@@ -116,17 +116,54 @@ delete formulas['Results!2,8']; setup();  eq('setup rewrites score formulas', /k
   eq('duplicate ids refused', adm([{ id: 'eraly', active: false }, { id: 'eraly', active: true }], key).ok, false);
   eq('new game needs every field', adm([{ id: 'newgame', name: 'Нова' }], key).ok, false);
   const fresh = { id: 'newgame', name: 'Нова', url: 'https://example.com/', type: 'linear', max: 50, best: 0, hintPenalty: 0, unit: 'очок', active: false };
-  eq('new game is appended', [adm([fresh], key).ok, game('newgame')?.max, game('newgame')?.active, game('newgame')?.table, book.Config.rows.length, book.Config.rows.every((row) => row.length === 12)], [true, 50, false, '', 20, true]);
-  eq('existing game is never duplicated', [adm([fresh], key).ok, book.Config.rows.length], [true, 20]);
+  eq('new game is appended', [adm([fresh], key).ok, game('newgame')?.max, game('newgame')?.active, game('newgame')?.table, book.Config.rows.length, book.Config.rows.every((row) => row.length === 13)], [true, 50, false, '', 21, true]);
+  eq('existing game is never duplicated', [adm([fresh], key).ok, book.Config.rows.length], [true, 21]);
   const ids = () => book.Config.rows.slice(1).map((r) => r[0]);
   const before = ids(); const moved = [before[1], before[0], ...before.slice(2)];
   const ord = (order, k = key) => post({ action: 'adminOrder', adminKey: k, order });
   eq('order refused without the key', [ord(moved, 'nope').ok, ids().join() === before.join()], [false, true]);
   eq('order must be the full list', [ord(before.slice(1)).ok, ord([...before.slice(1), 'nope']).ok, ord([before[0], before[0], ...before.slice(2)]).ok, ids().join() === before.join()], [false, false, false, true]);
   const eralyRow = book.Config.rows[before.indexOf('eraly') + 1].slice();
-  eq('order swaps rows and keeps their data', [ord(moved).ok, ids().join() === moved.join(), JSON.stringify(book.Config.rows[moved.indexOf('eraly') + 1]) === JSON.stringify(eralyRow), book.Config.rows.every((row) => row.length === 12), doGet().data.games.map((x) => x.id).join() === moved.join()], [true, true, true, true, true]);
+  eq('order swaps rows and keeps their data', [ord(moved).ok, ids().join() === moved.join(), JSON.stringify(book.Config.rows[moved.indexOf('eraly') + 1]) === JSON.stringify(eralyRow), book.Config.rows.every((row) => row.length === 13), doGet().data.games.map((x) => x.id).join() === moved.join()], [true, true, true, true, true]);
   eq('order is logged', [doGet().data.log[0].action, doGet().data.log[0].after === moved.join(', ')], ['config', true]);
   ord(before);
+
+  // Ротація: з певної дати набір ігор дня вибирається випадково з пулу (pool = TRUE) і більше не змінюється.
+  const pool = () => doGet().data.games.filter((x) => x.pool).map((x) => x.id);
+  eq('pool flags come from the sheet', [game('sizeitup').pool, game('wordle').pool, game('newgame').pool, pool().length], [true, false, false, 15]);
+  eq('rotation: nothing is written before the start date', [Object.keys(doGet().data.lineup).length, doGet().data.rotation.from, !!book.Lineup], [0, '2027-01-01', true]);
+  ROTATION.from = '2026-11-24';
+  const first = doGet().data;
+  eq('rotation: every day since the start gets a lineup', [Object.keys(first.lineup), first.rotation], [['2026-11-24', '2026-11-25', '2026-11-26'], { from: '2026-11-24', size: 8 }]);
+  eq('rotation: 8 different pool games a day', Object.values(first.lineup).map((l) => [l.length, new Set(l).size, l.every((id) => pool().includes(id))]), Array(3).fill([8, 8, true]));
+  const frozen = JSON.stringify(first.lineup);
+  eq('rotation: a written day never changes', JSON.stringify(doGet().data.lineup), frozen);
+  NOW = '2026-11-28';
+  const later = doGet().data;
+  eq('rotation: missed days are filled in, old days stay', [Object.keys(later.lineup).length, JSON.stringify({ ...later.lineup, '2026-11-27': undefined, '2026-11-28': undefined }) === frozen], [5, true]);
+  const days = Object.values(later.lineup).map((l) => l.join());
+  eq('rotation: days differ from each other', new Set(days).size > 1, true);
+  const poolNow = pool();
+  adm(poolNow.slice(3).map((id) => ({ id, pool: false })), key);
+  NOW = '2026-11-29';
+  eq('rotation: a small pool is used whole, past days stay', [doGet().data.lineup['2026-11-29'], JSON.stringify(doGet().data.lineup['2026-11-24'])], [poolNow.slice(0, 3), JSON.stringify(first.lineup['2026-11-24'])]);
+  adm(poolNow.map((id) => ({ id, pool: true })), key);
+  const setDay = (date, games, k = key) => post({ action: 'adminLineup', adminKey: k, date, games });
+  eq('rotation: admin sets a day by hand', [setDay('2026-11-27', ['wordleua', 'sizeitup']).ok, doGet().data.lineup['2026-11-27'], doGet().data.log[0].action], [true, ['wordleua', 'sizeitup'], 'config']);
+  eq('rotation: admin can plan a day ahead', [setDay('2026-12-05', ['plain']).ok, doGet().data.lineup['2026-12-05']], [true, ['plain']]);
+  eq('rotation: bad lineups are refused', [setDay('2026-11-27', ['plain'], 'nope').ok, setDay('2026-11-23', ['plain']).ok, setDay('2026-11-27', ['nosuchgame']).ok, setDay('2026-11-27', ['plain', 'plain']).ok, setDay('2026-11-27', []).ok, setDay('2026-02-30', ['plain']).ok, doGet().data.lineup['2026-11-27']], [false, false, false, false, false, false, ['wordleua', 'sizeitup']]);
+  NOW = '2026-11-26'; ROTATION.from = '2027-01-01';
+  // Daily Holes: результат від пари, шкала "менше = краще" (0 балів при +12, 100 при -18).
+  const holes = { action: 'saveResult', date: '2026-10-05', playerId: 'p1', gameId: 'dailyholes', actorId: 'p1' };
+  eq('daily holes: values around par are saved, absurd ones refused', [-3, 0, 12, 20, -27].map((v) => post({ ...holes, value: v }).ok).concat([-39, 53, 1.5].map((v) => post({ ...holes, value: v }).ok)), [true, true, true, true, true, false, false, false]);
+  post({ ...holes, value: -3 });
+  eq('daily holes: log text is relative to par', [doGet().data.log[0].after, doGet().data.log[0].before], ['−3 від пари', '−27 від пари']);
+  const dh = formulas[`Results!${book.Results.rows.findIndex((row) => row[3] === 'dailyholes' && row[1] === '2026-10-05') + 1},8`] || '';
+  eq('daily holes: the sheet formula is generic (works for a reversed scale)', [/100\*\(\$E\d+-low\)\/\(top-low\)/.test(dh)], [true]);
+  // Таблиця, створена до появи колонки pool: колонка з'являється сама.
+  book.Config.rows.forEach((row) => { row.length = 12; });
+  eq('old sheet has no pool column', [game('sizeitup').pool, pool().length], [false, 0]);
+  eq('pool column is added by the first admin change', [adm([{ id: 'eraly', pool: true }], key).ok, book.Config.rows[0][12], game('eraly').pool, pool()], [true, 'pool', true, ['eraly']]);
   resetAdminKey(); const key2 = props.ADMIN_KEY;
   eq('new key replaces the old one', [key2 !== key, adm([on], key).ok, adm([{ id: 'eraly', active: false }], key2).ok, game('eraly').active], [true, false, true, false]);
   disableAdminKey();

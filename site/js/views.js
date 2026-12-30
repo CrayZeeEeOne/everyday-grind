@@ -1,6 +1,6 @@
 // Розмітка сторінок. Дані приходять у ctx, події обробляє app.js.
 import { html, num, safeUrl } from './html.js';
-import { valueLimits, allowsTenths, describeResult, MODES, PICKERS } from './scoring.js';
+import { valueLimits, allowsTenths, describeResult, MODES, PICKERS, isReversed } from './scoring.js';
 import { dayStandings, dayWinners, monthStandings, allDates, addDays, streaks, personalBest, badges, isLive } from './stats.js';
 import { longDate, shortDate, monthName, shiftMonth, stamp } from './dates.js';
 
@@ -78,8 +78,9 @@ function gameCard(ctx, g, date) {
   const draft = ctx.drafts.get(`${date}|${ctx.me}|${g.id}`) || {};
   const value = draft.value ?? (r?.solved ? r.value : '');
   const hints = draft.hints ?? (r?.hints || '');
-  const measure = g.unit === 'м' ? 'Метри' : allowsTenths(g) ? 'Загальний бал' : 'Очки';
-  const label = g.type === 'linear' ? `${measure} (${num(min)}–${num(max)})` : g.type === 'table' ? `Спроба (${min}–${max})` : 'Спроби';
+  const measure = g.unit === 'м' ? 'Метри' : g.unit === 'від пари' ? 'Від пари' : allowsTenths(g) ? 'Загальний бал' : 'Очки';
+  const label = g.type === 'linear' && isReversed(g) ? `${measure} (−2, 0, +3…)`
+    : g.type === 'linear' ? `${measure} (${num(min)}–${num(max)})` : g.type === 'table' ? `Спроба (${min}–${max})` : 'Спроби';
   // Для десяткових значень поле текстове: так приймаються і "78.7", і "78,7".
   // Великі цілі результати теж текстові: людина може вписати "1,875" чи "1 875", а числове поле таке відкидає.
   const kind = allowsTenths(g) ? html`type="text" inputmode="decimal"`
@@ -202,7 +203,7 @@ export function hallView(ctx) {
     })}</div></section>
     <section class="panel"><h2>Особисті рекорди</h2><div class="scroll"><table class="matrix">
       <thead><tr><th>Гра</th>${players.map((p) => html`<th>${who(ctx, p.id)}</th>`)}</tr></thead>
-      <tbody>${state.games.filter((g) => g.active && (isLive(g, ctx.today) || state.results.some((r) => r.gameId === g.id))).map((g) => html`<tr><th>${g.name}</th>${players.map((p) => {
+      <tbody>${state.games.filter((g) => (g.active || g.pool) && (isLive(g, ctx.today) || state.results.some((r) => r.gameId === g.id))).map((g) => html`<tr><th>${g.name}</th>${players.map((p) => {
         const r = personalBest(state.results, p.id, g);
         return r ? html`<td><b>${describeResult(g, r)}</b><small>${shortDate(r.date)}</small></td>` : html`<td class="none">—</td>`;
       })}</tr>`)}</tbody>

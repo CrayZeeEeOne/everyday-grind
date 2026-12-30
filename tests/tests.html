@@ -1,7 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>Тести</title><pre id="out">…</pre>
 <script type="module">
 import { DEFAULT_GAMES, computeScore, isValidValue, describeResult, MODES, cleanNumber } from '../site/js/scoring.js';
-import { dayStandings, monthStandings, streaks, addDays, isLive, badges } from '../site/js/stats.js';
+import { dayStandings, monthStandings, streaks, addDays, isLive, badges, setSchedule } from '../site/js/stats.js';
 import { parseShare, parseAngledle, angledleTotal, shareWarning } from '../site/js/parse.js';
 import { playerColors, hueColor, hueOf } from '../site/js/colors.js';
 
@@ -76,8 +76,10 @@ const daily360 = '[www.daily360.app](https://www.daily360.app) - Daily #26\n60/3
 eq('share daily360', [parseShare(daily360), parseShare(daily360.replaceAll('\n', '\r\n'))?.value, parseShare('www.daily360.app - Daily #26\n0/360 points · 0/8 correct')?.value], [{ gameId: 'daily360', value: 60, hints: 0, solved: true }, 60, 0]);
 eq('daily360 is in play from 28.12', [g.daily360.active, isLive(g.daily360, '2026-12-28'), sc('daily360', 60)], [true, true, 16.7]);
 const holes = 'Daily Holes — Round #362\nStonehill Links · -1 (36)\n🟨⬜⬜\n🟩⬜🟩\n⬜🟨🟩\nLongest 310 yds · 6/21 pured\nhttps://dailyholes.com/?beat=-1&d=2026-12-28&by=Quiet+Bogey+92';
-eq('share daily holes', [parseShare(holes), parseShare(holes.replaceAll('\n', '\r\n'))?.value, parseShare(holes.replace('-1', '+3'))?.value, parseShare(holes.replace('-1', '−2'))?.value, parseShare(holes.replace('-1', 'E'))?.value], [{ gameId: 'dailyholes', value: 36, hints: 0, solved: true }, 36, 36, 36, 36]);
-eq('daily holes is in the pool but not in play', [g.dailyholes.active, isLive(g.dailyholes, '2026-12-28'), sc('dailyholes', 36)], [false, false, 65]);
+eq('share daily holes', [parseShare(holes), parseShare(holes.replaceAll('\n', '\r\n'))?.value, parseShare(holes.replace('-1', '+3'))?.value, parseShare(holes.replace('-1', '−2'))?.value, parseShare(holes.replace('-1', 'E'))?.value], [{ gameId: 'dailyholes', value: -1, hints: 0, solved: true }, -1, 3, -2, 0]);
+eq('daily holes: score from -18 to +12 over par, clamped', [g.dailyholes.active, isLive(g.dailyholes, '2026-12-28'), [-18, -15, -1, 0, 5, 12, 20, -27].map((d) => sc('dailyholes', d))], [false, false, [100, 90, 43.3, 40, 23.3, 0, 0, 100]]);
+eq('daily holes: any realistic round is accepted', [-27, -18, 0, 12, 40, 52].map((d) => isValidValue(g.dailyholes, d)).concat([-39, 53].map((d) => isValidValue(g.dailyholes, d))), [true, true, true, true, true, true, false, false]);
+eq('daily holes: shown relative to par', [-1, 3, 0].map((d) => describeResult(g.dailyholes, { value: d, solved: true })), ['−1 від пари', '+3 від пари', 'пара']);
 const maptap = '[www.maptap.gg](https://www.maptap.gg) December 28\n80🌞 94🏅 62🤨 80🌞 95🏅\nFinal score: 823';
 eq('share maptap', [parseShare(maptap), parseShare(maptap.replaceAll('\n', '\r\n'))?.value], [{ gameId: 'maptap', value: 823, hints: 0, solved: true }, 823]);
 eq('maptap is in the pool but not in play', [g.maptap.active, isLive(g.maptap, '2026-12-28'), sc('maptap', 823)], [false, false, 82.3]);
@@ -111,6 +113,9 @@ eq('cliffle accepts negative values', [isValidValue(g.cliffle, -7), isValidValue
 const hanger = 'Cliffhanger #5 · 1 m · 💡4\n⬇️⬇️💡❌💡❌❌❌💡❌❌⬇️💡🚩\ncliffle.net/cliffhanger';
 eq('share cliffhanger', [parseShare(hanger), parseShare(hanger.replaceAll('\n', '\r\n'))?.value, parseShare(cliffle)?.gameId, parseShare('Cliffhanger #6 · 7 m')?.hints], [{ gameId: 'cliffhanger', value: 1, hints: 4, solved: true }, 1, 'cliffle', 0]);
 eq('cliffhanger is in the pool but not in play', [g.cliffhanger.active, isLive(g.cliffhanger, '2026-12-28'), sc('cliffhanger', 7), sc('cliffhanger', 7, { hints: 2 }), sc('cliffhanger', 1, { hints: 4 })], [false, false, 70, 60, 0]);
+const tipping = 'Tipping Point ⚖️ 456 / 1,000\n\n🎯 Balanced\n📉 6% off\n📉 9% off\n📉 7% off\n💥 25% off\n\nBeat my score: https://playdaily.org/tipping-point';
+eq('share tipping point', [parseShare(tipping), parseShare(tipping.replaceAll('\n', '\r\n'))?.value, parseShare(tipping.replace('456', '1,000'))?.value, parseShare(tipping.replace('/ 1,000', '/ 500'))], [{ gameId: 'tippingpoint', value: 456, hints: 0, solved: true }, 456, 1000, null]);
+eq('tipping point is in the pool but not in play', [g.tippingpoint.active, isLive(g.tippingpoint, '2026-12-28'), sc('tippingpoint', 456)], [false, false, 45.6]);
 eq('share other variant with number', parseShare(sizeSameLine.replace('Size It Up #138', 'Size It Up: Pop Culture #138')), null);
 eq('share other variant', parseShare(size.replace('Size It Up\n', 'Size It Up: Pop Culture\n')), null);
 eq('globle until 07.12', ['2026-11-26', '2026-12-07', '2026-12-08'].map((d) => isLive(g.globle, d)), [true, true, false]);
@@ -120,6 +125,14 @@ eq('27.12 old games, 28.12 their replacements', ['2026-12-27', '2026-12-28'].map
 // Таблиця могла перетворити клітинку на дату: тоді приходить північ за Києвом у UTC.
 eq('date cell from sheet', ['2026-12-07', '2026-12-08'].map((d) => isLive({ active: true, from: '2026-12-07T22:00:00.000Z' }, d)), [false, true]);
 eq('inactive stays off', isLive({ active: false }, '2026-12-08'), false);
+setSchedule({ from: '2027-01-01', size: 8 }, { '2027-01-01': ['sizeitup', 'plain'], '2027-01-02': ['plain'] });
+eq('rotation: the lineup decides from the start date, Config before it', [
+  isLive(g.sizeitup, '2026-12-31'), isLive(g.sizeitup, '2027-01-01'), isLive(g.sizeitup, '2027-01-02'),
+  isLive(g.wordle, '2027-01-01'), isLive(g.dailyholes, '2027-01-01'), isLive(g.dailyholes, '2026-12-31'), isLive(g.sizeitup, '2027-01-03'),
+], [true, true, false, false, false, false, false]);
+setSchedule(null);
+eq('without a schedule the old rules apply', [isLive(g.wordle, '2027-01-05'), isLive(g.sizeitup, '2027-01-05')], [false, true]);
+eq('pool: current and pool games, not the retired ones', [DEFAULT_GAMES.filter((x) => x.pool).length, ['wordle', 'globle', 'krillion', 'chainle'].map((id) => g[id].pool)], [15, [false, false, false, false]]);
 const full = (date, ids) => ids.map((gameId) => ({ date, playerId: 'a', gameId, score: 1, value: 50, solved: true }));
 const lineup = (date) => DEFAULT_GAMES.filter((x) => isLive(x, date)).map((x) => x.id);
 eq('full set counts the lineup of that day', badges([...full('2026-12-07', lineup('2026-12-07')), ...full('2026-12-08', lineup('2026-12-08'))], 'a', DEFAULT_GAMES).find((b) => b.label === 'Повний комплект')?.count, 2);
